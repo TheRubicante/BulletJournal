@@ -14,9 +14,12 @@ BulletJournal v1 is a synced web app for one person's daily journaling and bulle
 ## Git workflow
 
 - Never commit directly to `main`. Each phase, or any risky change, gets its own branch, e.g. `phase-1-skeleton`.
-- Docs-only changes (`CLAUDE.md`, `docs/`) follow the same rule: a short branch, merged only after Jonathan's approval.
+- Docs-only changes (`CLAUDE.md`, `docs/`) also go on a short branch.
 - Commit in small steps on the branch, with clear messages.
-- Merging into `main` needs Jonathan's approval. After a merge, tag it (e.g. `phase-1-done`) and push the tag.
+- **Merging into `main`:**
+  - A docs-only branch (changes only to `CLAUDE.md` or `docs/`) may be merged without asking. Tell Jonathan afterwards what was merged.
+  - Any branch that touches app code needs Jonathan's explicit approval to merge. Before asking, give him a short summary of what changed and the phase's test checklist.
+  - After a phase merge, tag it (e.g. `phase-1-done`) and push the tag.
 - Never rewrite or destroy history. That means no force-push, no `reset --hard` on commits that exist on GitHub, no rebasing `main`, and no deleting tags or branches without asking Jonathan.
 - Push branches to GitHub regularly so there's an off-machine backup.
 - Before anything risky (data migrations, deleting files, big refactors), commit or tag first so there's a clean restore point.
