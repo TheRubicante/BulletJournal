@@ -172,6 +172,7 @@ Each phase ends in something usable to test. The order is changed from the sugge
 - Work on branch `phase-1-skeleton` (see the Git workflow in CLAUDE.md). Tag the current `main` as `prototype-v0` and push the tag first, then remove the prototype files on the branch. They leave `main` when you approve the merge.
 - Page layout, vendored supabase-js, and a config file holding the project URL and publishable key.
 - Login, sign-out, and **Change password** inside the app. A forgotten password in v1 is reset by you from the dashboard.
+- Devices stay signed in until signed out, and sign-out affects only that device. The login page remembers the last email on each device, with "Forget this email on this device".
 - GitHub Pages deployment, PWA manifest and icon.
 - Keep-alive GitHub Actions cron and the `keep_alive()` function.
 
@@ -317,5 +318,4 @@ Jonathan approved all six on Dec 6, 2026. They are now in [requirements.md](requ
 
 ## 8. Still open
 
-- **Staying signed in** (To decide): recommend staying signed in until she signs out, which is Supabase's default, since both devices are hers. Setting a fixed session length may need a paid plan; to confirm at Phase 1.
 - **Get the .xlsx** (To decide): needed before Phase 7 only.
