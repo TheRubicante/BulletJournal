@@ -34,6 +34,10 @@ The app uses ES modules and Supabase Auth, so it does not work when opened from 
 
 The local URL must be listed under the Supabase project's Auth redirect URLs. Phase 1 of the build plan covers this.
 
+## Database changes
+
+SQL lives in `db/` as numbered files (`001_keep_alive.sql`, …). Jonathan runs each one once, in order, in the Supabase SQL Editor; there is no migration tool. Never edit a file that has already been run: add a new numbered file instead.
+
 ## Decisions
 
 Format: `YYYY-MM-DD: decision, and why`.

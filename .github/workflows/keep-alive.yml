@@ -1,0 +1,36 @@
+# Free Supabase projects pause after a week with little activity.
+# This calls the keep_alive() database function (db/001_keep_alive.sql) twice a week.
+#
+# - GitHub only runs scheduled workflows from the default branch (main).
+# - GitHub turns scheduled workflows off after 60 days with no commits to the repo.
+#   It emails a warning first; re-enable it in the Actions tab.
+# - If a run fails (for example, the project is already paused), GitHub emails the repo owner.
+# - Run it by hand: Actions tab, "Keep Supabase awake", Run workflow.
+
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '17 14 * * 1,4' # Mondays and Thursdays, 14:17 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call keep_alive()
+        env:
+          # The same public values as config.js; change both together.
+          SUPABASE_URL: https://lsineudiincawberetpp.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_xe3Rh64yW_on8D22B7LzkA_iwT0TXLW
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --retry 3 --retry-delay 30 --retry-all-errors \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/keep_alive" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}'
+          echo
