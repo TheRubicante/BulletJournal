@@ -1,168 +1,173 @@
+:root {
+  --paper: #f7f3ea;
+  --card: #fffdf8;
+  --ink: #26323f;
+  --muted: #6b7380;
+  --line: #ddd5c4;
+  --accent: #2f4a5f;
+  --accent-ink: #ffffff;
+  --danger: #a23b2a;
+  --radius: 10px;
+  color-scheme: light;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+/* Rules like input { display: block } would otherwise override the hidden attribute. */
+[hidden] { display: none !important; }
+
 body {
-  font-family: Arial;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1rem;
+  /* Keep content clear of the notch and home bar when opened from the iPhone Home Screen. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
-.top-bar {
-  display: flex;
+h1, h2 { line-height: 1.2; margin: 0 0 1rem; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.25rem; }
 
-  align-items: center;
+.muted { color: var(--muted); }
+.loading, .fatal { padding: 2rem 1rem; text-align: center; }
+.fatal { color: var(--danger); }
 
-  gap: 10px;
+/* Forms */
 
-  margin-bottom: 12px;
-}
-
-.hidden {
-  display: none;
-}
-
-#grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 20px;
-}
-
-.day {
-  position: relative;
-
-  border: 1px solid #aaa;
-  padding: 8px;
-  padding-top: 22px;
-
-  background: #fafafa;
-  font-size: 12px;
-}
-
-.day textarea {
-  width: 100%;
-  height: 50px;
-}
-
-.day input {
-  width: 100%;
-  margin-top: 4px;
-}
-
-.habit-group {
-  display: flex;
-  gap: 3px;
-}
-
-.habit-group input {
-  transform: scale(0.8);
-}
-
-#weekdayHeader {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  font-weight: bold;
-  margin-top: 10px;
-}
-
-
-/* Current month (subtle outline) */
-.current-month {
-  border: 2px solid #555;
-}
-
-/* Other months (muted) */
-.other-month {
-  background: #e9e9e9;
-  opacity: 0.6;
-  border: 1px solid #aaa;
-}
-
-/* Today (strong highlight) */
-.today {
-  border: 2px solid #35b615;
-  background: #c9dfc2;
-}
-
-.today strong {
-  color: #000000;
-}
-
-.habit-block {
-  margin-top: 4px;
-}
-
-.habit-group-box {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 4px;
-}
-
-.date-label {
-  position: absolute;
-
-  top: 6px;
-  right: 8px;
-
-  font-size: 11px;
-  font-weight: bold;
-
-  color: #555;
-}
-
-#currentLabel {
-  display: inline-block;
-
-  width: 180px;
-
-  text-align: center;
-
-  font-weight: bold;
-}
-
-.save-controls {
-  margin-left: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.save-controls small {
-  color: #777;
-  font-size: 11px;
-}
-
-.template-preview {
-  width: 80%;
-  max-width: 900px;
-  margin: 20px auto;
-
-  border: 2px solid #555;
-  padding: 20px;
-
-  background: #fafafa;
-}
-
-.template-title {
+label {
   display: block;
-
-  text-align: right;
-
-  font-size: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 1rem;
+  font-weight: 600;
+  font-size: 0.95rem;
 }
 
-.template-section {
-  margin-bottom: 20px;
+input {
+  display: block;
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.65rem 0.75rem;
+  font: inherit;
+  font-size: 1rem; /* 16px or more stops iOS zooming in on focus */
+  font-weight: 400;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
 }
 
-.template-field {
-  margin: 8px 0;
+input:focus-visible, button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-.habit-template {
-  margin: 10px 0;
-  padding: 8px;
-
-  border: 1px solid #aaa;
+button {
+  font: inherit;
+  min-height: 44px; /* comfortable touch target */
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
 }
 
-.habit-item {
-  margin-left: 20px;
+button:disabled { opacity: 0.6; cursor: default; }
+
+.primary { background: var(--accent); color: var(--accent-ink); }
+.secondary { background: transparent; color: var(--ink); border-color: var(--line); }
+
+.field-extra { margin: -0.75rem 0 1rem; }
+
+.link {
+  min-height: 0;
+  padding: 0.25rem 0;
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font-size: 0.9rem;
+  text-decoration: underline;
 }
+
+.form-message { min-height: 1.5em; margin: 0 0 1rem; color: var(--danger); }
+.form-message:empty { min-height: 0; margin: 0; }
+
+.actions { display: flex; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+}
+
+/* Login */
+
+.login {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 1rem;
+}
+
+.login form { width: 100%; max-width: 22rem; }
+.login .primary { width: 100%; }
+
+/* Signed-in layout */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+
+.brand { font-size: 1.15rem; margin: 0; }
+
+.menu-wrap { position: relative; }
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.25rem);
+  z-index: 10;
+  min-width: 12rem;
+  padding: 0.25rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+}
+
+.menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--ink);
+}
+
+.menu-item:hover { background: var(--paper); }
+
+.home { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem; }
+.status { color: var(--muted); }
+
+/* Dialogs */
+
+.dialog {
+  width: min(24rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+}
+
+.dialog::backdrop { background: rgb(0 0 0 / 0.35); }

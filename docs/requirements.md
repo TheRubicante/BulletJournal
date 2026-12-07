@@ -96,6 +96,8 @@ The stack is a static web app on GitHub Pages with Supabase for logins, the data
 | iPhone | Progressive web app, added to the home screen | Opens like an app; no App Store | Free |
 
 - **Password:** she can change her own password inside the app. In v1 a forgotten password is reset by the admin from the Supabase dashboard.
+- **Staying signed in:** each device stays signed in until she signs out on it. Signing out affects only that device. Remembering the password is left to the device's password manager (iCloud Keychain, Chrome); the app never stores it.
+- **Remembered email:** each device remembers the last email that signed in and fills it in on the login page. The login page has a "Forget this email on this device" option that clears it.
 - **Secrets:** the Supabase public key in the front end is safe only with row-level security switched on. No journal data is ever committed to the repo.
 - **Admin handoff:** transfer of the GitHub repo and the Supabase project to the new owner.
 
@@ -163,7 +165,7 @@ v1 is one user's synced journal with templates; everything below waits.
 - [x] Autosave only, or autosave plus a visible Save button for reassurance?
 - [x] Quick ticks in month/week view: allowed with a short lock, or day view only?
 - [x] Dropdown colours in month view: does one chosen dropdown (such as mood) colour the whole day cell, or do options show as coloured labels?
-- [ ] Staying signed in: how long a phone or PC stays logged in before asking again.
+- [x] Staying signed in: how long a phone or PC stays logged in before asking again.
 - [ ] Get an .xlsx copy of the current sheet to design the import mapping.
 
 ### Risks

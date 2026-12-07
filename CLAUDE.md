@@ -34,6 +34,10 @@ The app uses ES modules and Supabase Auth, so it does not work when opened from 
 
 The local URL must be listed under the Supabase project's Auth redirect URLs. Phase 1 of the build plan covers this.
 
+## Database changes
+
+SQL lives in `db/` as numbered files (`001_keep_alive.sql`, …). Jonathan runs each one once, in order, in the Supabase SQL Editor; there is no migration tool. Never edit a file that has already been run: add a new numbered file instead.
+
 ## Decisions
 
 Format: `YYYY-MM-DD: decision, and why`.
@@ -64,6 +68,8 @@ Format: `YYYY-MM-DD: decision, and why`.
   - **Readable text (TXT):** for reading.
   - "Last backup" tracks JSON only, because it is the only complete format.
 - 2026-12-06: CSV rather than .xlsx, and TXT rather than .doc; both alternatives would need a second library.
+- 2026-12-06: Devices stay signed in until she signs out, and sign-out is per device. Both devices are hers, and the Free plan can't limit session length anyway (Pro only). Passwords are left to the device's password manager. (To decide: staying signed in)
+- 2026-12-06: The login page remembers the last email on each device by default, with "Forget this email on this device" to clear it. Jonathan chose remember-by-default over opt-in to cut friction on daily use.
 
 ## Prototype (reference only)
 
