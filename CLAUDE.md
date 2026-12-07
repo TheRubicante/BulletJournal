@@ -34,6 +34,8 @@ The app uses ES modules and Supabase Auth, so it does not work when opened from 
 
 The local URL must be listed under the Supabase project's Auth redirect URLs. Phase 1 of the build plan covers this.
 
+Jonathan usually tests on the GitHub Pages site instead (https://therubicante.github.io/BulletJournal/). Until v1 release, Pages serves whichever branch is being tested; he moves it from branch to branch, and it switches to `main` only at go-live. After a push, the site can take a few minutes to update, and a hard reload (Ctrl+Shift+R) gets past the cache.
+
 ## Database changes
 
 SQL lives in `db/` as numbered files (`001_keep_alive.sql`, …). Jonathan runs each one once, in order, in the Supabase SQL Editor; there is no migration tool. Never edit a file that has already been run: add a new numbered file instead.
@@ -70,6 +72,8 @@ Format: `YYYY-MM-DD: decision, and why`.
 - 2026-12-06: CSV rather than .xlsx, and TXT rather than .doc; both alternatives would need a second library.
 - 2026-12-06: Devices stay signed in until she signs out, and sign-out is per device. Both devices are hers, and the Free plan can't limit session length anyway (Pro only). Passwords are left to the device's password manager. (To decide: staying signed in)
 - 2026-12-06: The login page remembers the last email on each device by default, with "Forget this email on this device" to clear it. Jonathan chose remember-by-default over opt-in to cut friction on daily use.
+- 2026-12-07: Until v1 release, GitHub Pages follows the branch under test, not `main`. Pages switches to `main` only at go-live (on the release checklist). Testing on the real site works the same on PC and iPhone, and needs no local server.
+- 2026-12-07: Visual design is one pass in Phase 6 (now "Look and feel, and phone layout"), after the month and week views exist, starting from her preferences and 2–3 mock-ups. Earlier phases keep a consistent baseline in shared CSS variables. Styling before every screen exists would be redone.
 
 ## Prototype (reference only)
 

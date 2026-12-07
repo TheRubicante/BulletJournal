@@ -164,6 +164,7 @@ Each phase ends in something usable to test. The order is changed from the sugge
 - The lock follows straight after, because a second device appears as soon as the day view is usable, and the lock shapes how saving works.
 - The template editor comes after both, so its "used by N days" and hidden-data warnings can be tested against real days.
 - Export comes early because the Free plan may have no backups.
+- The look and feel is designed in one pass after the month and week views exist (Phase 6), with her input, rather than piecemeal.
 
 ### Phase 1: Skeleton, login, deploy
 
@@ -288,12 +289,20 @@ Journal text exactly as written…
 
 **Test:** browse months and weeks, tick a habit from the week view, and try to tick a day that is open on the other device.
 
-### Phase 6: Phone layout polish
+### Phase 6: Look and feel, and phone layout
 
-- Compact month summary and list-style week on narrow screens.
-- Touch-sized controls; the iOS keyboard not covering the journal; Home Screen safe areas.
+Earlier phases keep a clean, consistent baseline, with colours, spacing and corner radii in shared variables at the top of `styles.css`. The real visual design happens here, once every screen exists, so that it covers the month and week views too and isn't redone.
 
-**Test:** a week of real use on the iPhone.
+- **Her preferences first:** ask her what she likes, for example paper-journal warmth or clean and modern, favourite colours, and how dense the screens should be.
+- **Two or three style options** shown as mock-ups of the day, week and month views for her to choose from.
+- **Apply the chosen style** across every screen: colours (including habit-group colours and dropdown chips), type, spacing, and the today and other-month highlights.
+- **Phone layout:**
+  - compact month summary and list-style week on narrow screens;
+  - touch-sized controls;
+  - the iOS keyboard not covering the journal;
+  - Home Screen safe areas.
+
+**Test:** she likes how it looks on both devices, and a week of real use on the iPhone.
 
 ### Phase 7: Spreadsheet import
 
@@ -305,6 +314,12 @@ Journal text exactly as written…
 - A dry run reports days found, days that would be imported, and anything unreadable. Then the real import runs into her account.
 
 **Test:** spot-check a few days in every month against the sheet before the sheet is retired.
+
+### Before she switches over (v1 release checklist)
+
+- **Delete every test account** in Supabase (Authentication → Users), leaving only her account. Testing uses throwaway accounts with weak passwords, and they must not stay behind. Deleting a user also deletes its templates, days and settings.
+- After deleting, confirm in the Users list that only her account remains.
+- **Switch GitHub Pages to `main`** (Settings → Pages). Until release it follows whichever branch is being tested.
 
 ## 7. Requirements changes (approved and applied)
 
