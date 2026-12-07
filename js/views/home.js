@@ -8,6 +8,7 @@ import { createDayEditor } from './day.js';
 import { openChangePassword } from './change-password.js';
 import { openExport } from './export-dialog.js';
 import { loadBackupStatus, describeBackupStatus } from '../backup-status.js';
+import { isPhoneOrTablet } from '../device.js';
 
 // The signed-in page: top bar with the settings menu, day navigation, and the day editor.
 // The open day is in the URL hash (#2026-12-06), so a reload stays on it.
@@ -19,9 +20,12 @@ export function renderHome(root, { signal }, user) {
 
   // Top bar and settings menu
 
+  // Export is PC only: phones and tablets don't show it.
+  const canExport = !isPhoneOrTablet();
   const menu = el('div', { class: 'menu', id: 'settings-menu', hidden: true },
-    el('button', { type: 'button', class: 'menu-item', onclick: () => { closeMenu(); showExport(); } },
-      'Export…'),
+    canExport
+      ? el('button', { type: 'button', class: 'menu-item', onclick: () => { closeMenu(); showExport(); } }, 'Export…')
+      : null,
     el('button', { type: 'button', class: 'menu-item', onclick: () => { closeMenu(); openChangePassword(user); } },
       'Change password'),
     el('button', { type: 'button', class: 'menu-item', onclick: signOut }, 'Sign out'),
@@ -31,8 +35,11 @@ export function renderHome(root, { signal }, user) {
     'aria-controls': 'settings-menu', onclick: () => (menu.hidden ? openMenu() : closeMenu()),
   }, 'Settings');
   const pageStatus = el('p', { class: 'page-status', role: 'status' });
-  // Reminder to back up; red when the backup is old. Tapping it opens Export.
-  const backupReminder = el('button', { type: 'button', class: 'backup-reminder', hidden: true, onclick: showExport });
+  // Reminder to back up; red when the backup is old. On the PC tapping it opens Export;
+  // on a phone it's plain text, a reminder to back up from the PC.
+  const backupReminder = canExport
+    ? el('button', { type: 'button', class: 'backup-reminder', hidden: true, onclick: showExport })
+    : el('span', { class: 'backup-reminder', hidden: true });
 
   // Day navigation
 
@@ -90,7 +97,9 @@ export function renderHome(root, { signal }, user) {
     const { text, stale } = describeBackupStatus(status);
     backupReminder.textContent = text;
     backupReminder.classList.toggle('stale', stale);
-    backupReminder.title = stale ? 'Time for a backup: tap to export' : 'Export';
+    backupReminder.title = canExport
+      ? (stale ? 'Time for a backup: click to export' : 'Export')
+      : (stale ? 'Time for a backup: export from the PC' : 'Backups are made from the PC');
     backupReminder.hidden = false;
   }
 

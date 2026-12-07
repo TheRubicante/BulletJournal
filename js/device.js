@@ -1,3 +1,10 @@
+// True on phones and tablets. iPads asking for the desktop site report "Macintosh",
+// so a Mac with a touchscreen counts as a tablet. Windows touch laptops count as PCs.
+export function isPhoneOrTablet() {
+  const ua = navigator.userAgent;
+  return /iPhone|iPad|iPod|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+
 // A short, human-readable name for this device, e.g. "Windows Chrome" or "iPhone app".
 // Stored with each save as updated_device, and shown by the editing lock in Phase 3.
 export function deviceLabel() {

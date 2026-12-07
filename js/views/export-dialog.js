@@ -2,7 +2,7 @@ import { el } from '../dom.js';
 import { db } from '../supabase-client.js';
 import { isNetworkError } from '../data.js';
 import { fetchEverything, buildBackup, buildCsv, buildText, summary } from '../export.js';
-import { prefersShare, shareFile, downloadFile } from '../save-file.js';
+import { downloadFile } from '../save-file.js';
 
 const FORMATS = [
   {
@@ -72,40 +72,10 @@ export function openExport(user, { onBackup } = {}) {
       setBusy(false);
       return;
     }
-    const counts = summary(data);
-
-    if (prefersShare(file)) {
-      // Sharing must start from a tap, and the tap that started the export has expired
-      // during the fetch, so ask for one more.
-      result.replaceChildren(
-        el('p', {}, `Ready: ${counts}.`),
-        el('button', { type: 'button', class: 'primary', onclick: () => share(format, file, counts) }, 'Save or share…'),
-      );
-    } else {
-      downloadFile(file);
-      result.replaceChildren(el('p', {}, `Downloaded ${file.name}: ${counts}.`));
-      if (format.isBackup) await recordBackup();
-    }
-    setBusy(false);
-  }
-
-  async function share(format, file, counts) {
-    let saved;
-    try {
-      saved = await shareFile(file);
-    } catch {
-      downloadFile(file); // the share sheet failed: fall back to a download
-      saved = true;
-    }
-    if (!saved) {
-      result.replaceChildren(
-        el('p', {}, `Not saved: sharing was cancelled. Ready: ${counts}.`),
-        el('button', { type: 'button', class: 'primary', onclick: () => share(format, file, counts) }, 'Save or share…'),
-      );
-      return;
-    }
-    result.replaceChildren(el('p', {}, `Saved ${file.name}: ${counts}.`));
+    downloadFile(file);
+    result.replaceChildren(el('p', {}, `Downloaded ${file.name}: ${summary(data)}.`));
     if (format.isBackup) await recordBackup();
+    setBusy(false);
   }
 
   // A browser can't confirm the file reached storage, so this records that it was handed over.

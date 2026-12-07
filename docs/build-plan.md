@@ -190,7 +190,7 @@ Each phase ends in something usable to test. The order is changed from the sugge
 - Journal for real on one device. Cut the connection mid-sentence and reload, and nothing is lost.
 - Confirm a second test account sees no data.
 - On a day using a non-default template (seeded for testing), delete the last character and keep typing: the template stays. Then leave the day, or reload it, while it's empty: it's gone and shows the default.
-- On the PC and on the iPhone:
+- On the PC (phones don't show Export):
   - take a backup and confirm it contains every day and every template: the counts the app shows match the file, and a few days' values and journal text match the app;
   - open the CSV in Google Sheets and Excel;
   - open the TXT in a notes app.
@@ -221,11 +221,10 @@ The **Export** menu offers three formats. **Backup (JSON)** comes first and is l
 
   Locks are left out because they are temporary. Nothing is converted or trimmed, and all IDs are kept, so a v2 restore can write the file straight back.
 - **Complete as history grows:** the Supabase API returns at most 1,000 rows per request by default. The export therefore fetches in pages and checks its totals against a count query before saving. If they don't match, it stops with an error rather than saving a partial file.
-- **PC:** a normal file download.
-- **iPhone:** the share sheet (Save to Files, AirDrop, Mail and so on), using the Web Share API with a file. If the API is unavailable, it falls back to a download.
-- **"Last backup"** is stored in `user_settings.last_backup_at`, so both devices show the same date. It is set when the download starts or the share sheet completes, but not when sharing is cancelled. A browser can't confirm the file actually reached storage, so the app shows the counts it exported ("312 days, 3 templates") for her to compare.
-- **Reminder:** "Last backup: M/D/YYYY HH:MM" in small text under the Settings button, which opens Export when tapped. It turns red, with the reason, when there has never been a backup (and some day exists), the last one is more than 30 days old, or more than 10 days have been edited since (days whose `updated_at` is after `last_backup_at`). It refreshes on start, on returning to the app, on changing day, and after a backup. The limits are constants in `js/backup-status.js`.
-- **Download and share:** these work the same way for all three formats, and the CSV and TXT use the same paged, count-checked fetch.
+- **PC only:** a normal file download. Phones and tablets don't show Export, because saving files there isn't worth the trouble (Jonathan's call, Dec 7, 2026).
+- **"Last backup"** is stored in `user_settings.last_backup_at`, so both devices show the same date. It is set when the download starts. A browser can't confirm the file actually reached storage, so the app shows the counts it exported ("312 days, 3 templates") for her to compare.
+- **Reminder:** "Last backup: M/D/YYYY HH:MM" in small text under the Settings button. On the PC it opens Export when tapped; on a phone it is plain text, a reminder to back up from the PC. It turns red, with the reason, when there has never been a backup (and some day exists), the last one is more than 30 days old, or more than 10 days have been edited since (days whose `updated_at` is after `last_backup_at`). It refreshes on start, on returning to the app, on changing day, and after a backup. The limits are constants in `js/backup-status.js`.
+- **Download:** works the same way for all three formats, and the CSV and TXT use the same paged, count-checked fetch.
 
 **Spreadsheet (CSV)**
 

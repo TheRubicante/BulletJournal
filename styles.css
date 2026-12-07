@@ -151,7 +151,7 @@ button:disabled { opacity: 0.6; cursor: default; }
   text-align: right;
 }
 
-.backup-reminder:hover { text-decoration: underline; }
+button.backup-reminder:hover { text-decoration: underline; }
 .backup-reminder.stale { color: var(--danger); font-weight: 700; }
 
 .menu {
