@@ -67,7 +67,7 @@ days
   user_id         uuid → auth.users
   date            date          -- local calendar date, never UTC
   template_id     uuid → templates
-  values          jsonb         -- field values keyed by ID, see below
+  field_values    jsonb         -- field values keyed by ID, see below
   journal         text
   updated_at      timestamptz
   updated_device  text
@@ -97,7 +97,7 @@ user_settings
 ]
 ```
 
-`days.values` stores values against IDs, never positions:
+`days.field_values` stores values against IDs, never positions. (The column isn't called `values` because that is a reserved word in SQL.)
 
 ```json
 {
@@ -109,7 +109,7 @@ user_settings
 ```
 
 - **No empty days.** `save_day` takes the page's `template_id` on every call. It deletes the row when the saved content is empty, and creates it again on the next input. "Empty" means no ticks, no dropdown choice, no number, no short text, and journal text that is empty or only whitespace. Hidden values count as data, so a day with hidden values is never empty.
-- **Values outlive fields.** `values` is never pruned. "Hidden data" means keys with content that the day's template doesn't show, which is exactly what the warnings count.
+- **Values outlive fields.** `field_values` is never pruned. "Hidden data" means keys with content that the day's template doesn't show, which is exactly what the warnings count.
 - **Save as new template** copies the field, habit and option IDs. Values carry over between the two templates, but each template's labels, colours and order are its own, so editing the copy leaves days on the original alone.
 - **Why JSON columns** rather than a row per value: one record per day as required, one query per month, and Postgres can still query inside them for v2 analytics.
 - **Limits** (5 groups × 5 habits, 4 dropdowns × 5 options, 3 numbers, 3 short texts, 50 characters, 0–99) are checked in the browser and again in the save functions. They are not built into the table structure, so they are easy to raise later.
@@ -214,7 +214,7 @@ The **Export** menu offers three formats. **Backup (JSON)** comes first and is l
     "app_version": "…",
     "user": { "id": "…", "email": "…" },
     "templates": [ "every template, archived included, every column" ],
-    "days": [ "every day record in date order: date, template_id, values (hidden ones included), journal, updated_at, updated_device" ]
+    "days": [ "every day record in date order: date, template_id, field_values (hidden ones included), journal, updated_at, updated_device" ]
   }
   ```
 
