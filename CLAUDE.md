@@ -51,11 +51,16 @@ Format: `YYYY-MM-DD: decision, and why`.
 - 2026-12-06: Front end is vanilla JS (ES modules, no build step, supabase-js the only library); it gives full control over the journal editor and has nothing to build or upgrade. (To decide: front-end approach)
 - 2026-12-06: Closing a tab saves on a best-effort basis, and the local draft is the guarantee; browsers can't promise a request finishes as a tab closes.
 - 2026-12-06: On a phone, the month view is a compact per-day summary and the week view is a list; full habit boxes don't fit a seventh of a phone screen.
-- 2026-12-06: Day records are created on first edit, not by viewing; this avoids empty records and lets untouched days follow the current default.
+- 2026-12-06: Days exist only while they hold data (hidden values count). `save_day` deletes a row when a save leaves it empty, and the next input recreates it. The open page keeps the day's chosen template and sends it with every save, so nothing rolls back mid-edit. An empty day reverts to the default only when it is left or reloaded. This means no empty rows ever exist, even when a tab is killed.
 - 2026-12-06: The editing lock is a database table enforced by the save function, with Realtime only for notification. Locks expire 3 minutes after a device goes quiet. Presence alone can't make a takeover safe against a sleeping device.
 - 2026-12-06: Non-default templates in use can only be archived; unused ones can be deleted. This way no day loses its template.
 - 2026-12-06: She can change her own password in the app (Phase 1); a forgotten password is reset by Jonathan from the dashboard, which avoids email setup in v1.
-- 2026-12-06: Export is one complete JSON file (`bulletjournal-backup-<username>-YYYY-MM-DD.json`, format version included) from a settings button, with "Last exported" shown. It is built in Phase 2 because the Free plan may have no backups. Restore waits for v2.
+- 2026-12-06: Export menu with three formats, built in Phase 2 because the Free plan may have no backups. Restore waits for v2.
+  - **Backup (JSON):** complete and restorable, with a format version.
+  - **Spreadsheet (CSV):** for Sheets or Excel.
+  - **Readable text (TXT):** for reading.
+  - "Last backup" tracks JSON only, because it is the only complete format.
+- 2026-12-06: CSV rather than .xlsx, and TXT rather than .doc; both alternatives would need a second library.
 
 ## Prototype (reference only)
 

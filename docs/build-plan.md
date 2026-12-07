@@ -81,7 +81,7 @@ day_locks
 
 user_settings
   user_id           uuid primary key → auth.users
-  last_exported_at  timestamptz   -- shared by all her devices
+  last_backup_at    timestamptz   -- last JSON backup; shared by all her devices
 ```
 
 `templates.fields` is the ordered list of fields. The journal text is always present and always last, so it is not stored:
@@ -108,12 +108,13 @@ user_settings
 }
 ```
 
+- **No empty days.** `save_day` takes the page's `template_id` on every call. It deletes the row when the saved content is empty, and creates it again on the next input. "Empty" means no ticks, no dropdown choice, no number, no short text, and journal text that is empty or only whitespace. Hidden values count as data, so a day with hidden values is never empty.
 - **Values outlive fields.** `values` is never pruned. "Hidden data" means keys with content that the day's template doesn't show, which is exactly what the warnings count.
 - **Save as new template** copies the field, habit and option IDs. Values carry over between the two templates, but each template's labels, colours and order are its own, so editing the copy leaves days on the original alone.
 - **Why JSON columns** rather than a row per value: one record per day as required, one query per month, and Postgres can still query inside them for v2 analytics.
 - **Limits** (5 groups × 5 habits, 4 dropdowns × 5 options, 3 numbers, 3 short texts, 50 characters, 0–99) are checked in the browser and again in the save functions. They are not built into the table structure, so they are easy to raise later.
 - **Writes go through database functions** (`save_day`, `save_template`, `claim_lock`, `release_lock`, `keep_alive`) so that checks can't be skipped.
-- The view preference (month or week) is stored per device in the browser. `user_settings` holds only what all her devices should agree on, which in v1 is the last export date.
+- The view preference (month or week) is stored per device in the browser. `user_settings` holds only what all her devices should agree on, which in v1 is the last backup date.
 
 ## 3. Reuse or start fresh
 
@@ -147,7 +148,12 @@ Carried over as ideas, rewritten:
 - **Autosave** 2 seconds after typing stops, and immediately when leaving the day, switching views or hiding the page. Every change is also written to a local draft at once, which is cleared only when the server confirms the save.
 - **Status line:** "Saving…", "Saved" or "Not saved: no connection", with a small **Save now** button that saves straight away.
 - **The journal editor is never rebuilt.** The fields area and the journal editor are separate parts of the page. Template changes (including ones made on another device and arriving live) re-render only the fields area, and the journal `<textarea>` is never re-created, cleared or re-filled once it is showing a day.
-- **Days are created on first edit,** not by viewing. An untouched day shows the current default template.
+- **The template is sticky while the day is open.** The page holds the day's template (from its record, the default or the dropdown) and sends it with every save. It never re-reads the template from the server mid-session.
+  - If deleting the last character leaves the day empty, `save_day` deletes the row, but nothing changes on screen. The next keystroke recreates the day with the same template.
+  - Leaving or reloading an empty day drops the page's state, and since no row exists, the day shows the current default again.
+  - Deleting on save, rather than on close, matters because a tab can be killed without running any close code. Doing it on save means an empty row can never exist.
+  - The lock lives in `day_locks`, so deleting the row doesn't release it. The local draft stores the template too.
+  - Week-view quick ticks follow the same rule.
 - Text is always inserted as text, never as HTML, so labels and journal content can't break the page.
 
 ## 6. Phases
@@ -175,15 +181,26 @@ Each phase ends in something usable to test. The order is changed from the sugge
 
 - All tables, row-level security, the save functions, and a default template seeded with placeholder fields.
 - Day view with every field type, prev/next/today, autosave, local draft, status line and Save now.
-- A settings menu holding **Export all data**, Change password and Sign out.
-- **Export all data**, described below.
+- A settings menu holding **Export**, Change password and Sign out.
+- **Export** in three formats, described below.
 
-**Test:** journal for real on one device. Cut the connection mid-sentence and reload, and nothing is lost. Confirm a second test account sees no data. Export on the PC and on the iPhone, then confirm each file contains every day and every template: the counts the app shows match the counts in the file, and a few days' values and journal text match the app. Phase 4 repeats this check with an archived template and a hidden value.
+**Test:**
+- Journal for real on one device. Cut the connection mid-sentence and reload, and nothing is lost.
+- Confirm a second test account sees no data.
+- On a day using a non-default template (seeded for testing), delete the last character and keep typing: the template stays. Then leave the day, or reload it, while it's empty: it's gone and shows the default.
+- On the PC and on the iPhone:
+  - take a backup and confirm it contains every day and every template: the counts the app shows match the file, and a few days' values and journal text match the app;
+  - open the CSV in Google Sheets and Excel;
+  - open the TXT in a notes app.
+- Phase 4 repeats the backup check with an archived template and a hidden value.
 
 #### Export design
 
-- **Where:** the settings menu, with "Last exported: <date>" next to the button.
-- **File:** one JSON file named `bulletjournal-backup-<username>-YYYY-MM-DD.json`.
+The **Export** menu offers three formats. **Backup (JSON)** comes first and is labelled as the backup, with "Last backup: <date>" next to it. Only a JSON backup updates that date, because it's the only complete, restorable format.
+
+**Backup (JSON)**
+
+- **File:** `bulletjournal-backup-<username>-YYYY-MM-DD.json`.
   - `<username>` is the part of her login email before the "@", with anything other than letters, digits, `-` and `_` replaced by `-`.
   - The date is the local date.
 - **Contents:** everything needed to rebuild her journal:
@@ -204,11 +221,24 @@ Each phase ends in something usable to test. The order is changed from the sugge
 - **Complete as history grows:** the Supabase API returns at most 1,000 rows per request by default. The export therefore fetches in pages and checks its totals against a count query before saving. If they don't match, it stops with an error rather than saving a partial file.
 - **PC:** a normal file download.
 - **iPhone:** the share sheet (Save to Files, AirDrop, Mail and so on), using the Web Share API with a file. If the API is unavailable, it falls back to a download.
-- **"Last exported"** is stored in `user_settings`, so both devices show the same date. It is set when the download starts or the share sheet completes, but not when sharing is cancelled. A browser can't confirm the file actually reached storage, so the app shows the counts it exported ("312 days, 3 templates") for her to compare.
+- **"Last backup"** is stored in `user_settings.last_backup_at`, so both devices show the same date. It is set when the download starts or the share sheet completes, but not when sharing is cancelled. A browser can't confirm the file actually reached storage, so the app shows the counts it exported ("312 days, 3 templates") for her to compare.
+- **Download and share:** these work the same way for all three formats, and the CSV and TXT use the same paged, count-checked fetch.
 
-#### Readable text export (awaiting your decision)
+**Spreadsheet (CSV)**
 
-**Recommendation: add it,** as a second button, **Export as readable text**, in Phase 2. It produces `bulletjournal-journal-<username>-YYYY-MM-DD.txt`:
+- **File:** `bulletjournal-sheet-<username>-YYYY-MM-DD.csv`.
+- **Rows and columns:** one row per day, in date order. It starts with date, weekday and template name.
+  - Then comes one column per field, taken from every template (archived ones included) and merged by ID, so a habit shared by two templates is one column.
+  - Headers are prefixed by their group ("Group A: Habit 1") so they can't collide.
+  - The journal text is the last column.
+- **Values:** ✓ for ticks, option names for dropdowns, plus numbers and short text. Hidden values appear in their columns.
+- **Encoding:** UTF-8 with a byte-order mark, so Excel shows ✓ and accented characters correctly.
+- **Safety:** cells that start with `=`, `+`, `-` or `@` are escaped, so Sheets or Excel can't run them as formulas.
+- **Long entries:** journal text over 50,000 characters (the Google Sheets cell limit) is cut, with a note pointing to the JSON or TXT.
+
+**Readable text (TXT)**
+
+Produces `bulletjournal-journal-<username>-YYYY-MM-DD.txt`:
 
 ```text
 2026-12-06 (Saturday) · Template: Daily
@@ -222,17 +252,9 @@ Journal text exactly as written…
 ────────
 ```
 
-**Why add it:**
-- The JSON is built for restoring, not reading. Habit ticks and dropdown choices are stored as IDs, so finding out what she ticked on a given day means cross-referencing the templates by hand.
-- If the app or Supabase were ever gone, the text file is what she could actually open and read, in any notes app, on any device, now or in twenty years.
-- It costs little: it uses the same data fetch as the JSON, plus the label lookups the day view already needs.
-
-**Why not:**
-- It is a second file to keep.
-- It can't be restored from, so it must never be the only backup. The button and the file header will say so.
-- It holds the full journal in plain text, though the JSON already does as well.
-
-**Labels:** each value is labelled from the day's template. Hidden values are labelled from whichever template defines that ID, or shown as "(removed field)" if none does.
+- **Why it exists:** the JSON is built for restoring, not reading; it stores ticks and choices as IDs. The text file is what she could open in any notes app if the app were ever gone.
+- **Not a backup:** it can't be restored from. Its header says so, and only the JSON updates "Last backup".
+- **Labels:** each value is labelled from the day's template. Hidden values are labelled from whichever template defines that ID, or shown as "(removed field)" if none does.
 
 ### Phase 3: Editing lock
 
@@ -249,7 +271,8 @@ Journal text exactly as written…
   - It changes the template only on days in the range that already have a record. It never creates records for days nobody has edited: an empty day shows the default anyway, so a record would add nothing but rows.
   - Days open on another device are skipped and listed in the result.
   - Imported days (Phase 7) are records, so bulk apply works on them.
-- **Choosing a template for a day not yet created:** picking a template from the day view's dropdown counts as the first edit and creates that day's record with the chosen template. This replaces the workaround of temporarily changing the default, which would also change every other untouched day, on every device, while it was set.
+- **Choosing a template for an empty day:** the choice is sticky while the day is open ([section 5](#5-day-view-rules)) and is saved with the day's first data. If she leaves without entering anything, nothing is kept.
+- **Filling several new days with one template:** make it the default for a while, then switch back. Each day keeps the template it was created with. The default is one setting for the whole account, so while it's set, the other device also uses it for new days.
 - **Default template (decided):** exactly one template is the default at all times. Ticking "Use as default" on another template moves the flag. The default can be edited, but not archived or deleted; to retire it, make another template the default first. `save_template` and the database enforce this as well as the editor.
 - **Deletion rule (decided):** a non-default template used by any day cannot be deleted, only archived. Archived templates are hidden from the dropdown but still render their days, and can be unarchived. A non-default template that no day uses can be deleted.
 
@@ -276,6 +299,7 @@ Journal text exactly as written…
 
 - Map each monthly tab: habit columns, which colours mean which group, and where the journal text sits.
 - Create **one template per distinct monthly layout**, so old days look as they did when written.
+- Sheet rows with no data are skipped, because empty days are never stored.
 - A dry run reports days found, days that would be imported, and anything unreadable. Then the real import runs into her account.
 
 **Test:** spot-check a few days in every month against the sheet before the sheet is retired.
@@ -286,14 +310,12 @@ Jonathan approved all six on Dec 6, 2026. They are now in [requirements.md](requ
 
 1. **Closing the tab:** change "immediately when … closing the tab" to "best effort when closing the tab; the local draft always keeps the text and restores it on the next visit." Browsers can't promise a request finishes as a tab closes.
 2. **Phone month view:** on a phone, month shows a compact per-day summary (for example, habits ticked out of total, plus dropdown colour) and week shows a list. Full habit boxes appear on PC month view and in the phone day view.
-3. **Days are not created by viewing:** a day record is created on its first edit. Until then it shows the current default template, so changing the default affects untouched days but never edited ones.
+3. **Days are not created by viewing:** a day record is created on its first edit. Since refined to "days exist only while they hold data", with the template sticky while a day is open (see [section 5](#5-day-view-rules)).
 4. **Lock via the database:** replace "Supabase Realtime (presence)" as the device lock with "a lock table enforced when saving, with Realtime used to notify the other device", and add the timing: locks expire 3 minutes after a device goes quiet.
 5. **Default template and deletion:** add the rules from Phase 4. Exactly one default exists at all times, and it can only be edited, never archived or deleted (your decision of Dec 6). Other templates in use can only be archived; unused ones can be deleted.
 6. **Password change in the app:** add it to "Platform, hosting and accounts" (Phase 1). A forgotten password is reset by the admin in v1.
 
 ## 8. Still open
 
-- **Readable text export:** recommended in [Phase 2](#readable-text-export-awaiting-your-decision); waiting for your yes or no.
-- **Choosing a template for a day not yet created** ([Phase 4](#phase-4-template-editor)): picking one creates the day. Not yet in the requirements; it waits for your confirmation.
 - **Staying signed in** (To decide): recommend staying signed in until she signs out, which is Supabase's default, since both devices are hers. Setting a fixed session length may need a paid plan; to confirm at Phase 1.
 - **Get the .xlsx** (To decide): needed before Phase 7 only.

@@ -32,8 +32,10 @@ The journal text is the only mandatory field. Every other field type can be adde
 
 ### Rules
 
-- **Default template:** a "Use as default" checkbox on one template. New days use it automatically. Exactly one template is the default at all times: ticking it on another template moves the flag. The default can be edited but never archived or deleted.
-- **Days are created on first edit,** not by viewing. A day nobody has edited has no record and shows the current default template, so changing the default affects untouched days but never edited ones.
+- **Default template:** a "Use as default" checkbox on one template. New days use it automatically. Exactly one template is the default at all times: ticking it on another template moves the flag. The default can be edited but never archived or deleted. To fill several new days with another template, make it the default for a while and then switch back; each day keeps the template it was created with.
+- **Days exist only while they hold data.** A day is empty when it has no ticks, no dropdown choice, no number, no short text, and no journal text other than spaces. Hidden values count as data. Viewing never creates a day, and an empty day is never kept.
+  - While a day is open, the template chosen for it stays put, even if the day becomes empty for a moment (for example, after deleting the last character). Nothing rolls back mid-edit.
+  - When an empty day is left or reloaded, it is removed and shows the current default again. Changing the default therefore affects empty days but never days with data.
 - **Archiving and deleting:** a non-default template used by any day can only be archived (hidden from the template dropdown; its days still show it, and it can be unarchived). A non-default template that no day uses can be deleted.
 - **Per-day choice:** the day view has a template dropdown listing templates by short name. If switching would hide filled-in values, warn first.
 - **Hidden, never deleted:** values for fields a template no longer shows are kept and reappear if the field or template comes back.
@@ -108,13 +110,15 @@ The data is structured so that templates can change freely and v2 analytics can 
 - **Values outlive fields:** removing a field from a template only stops showing it; the stored values stay.
 - **Every row belongs to a user,** ready for more journals later.
 - **Export:** a backup independent of the database, replacing the prototype's unfinished Export button.
-  - An **Export all data** button in a settings/menu area, working on PC (file download) and iPhone (save or share).
-  - It produces one JSON file named `bulletjournal-backup-<username>-YYYY-MM-DD.json` containing everything:
-    - all templates, including archived ones;
-    - all days with every value, including hidden ones, and the journal text;
-    - the export timestamp and a format version number.
-  - "Last exported: <date>" is shown next to the button.
-  - v1 has no restore, but the format must be complete enough that a restore can be built later.
+  - An **Export** menu in a settings/menu area, working on PC (file download) and iPhone (save or share), with three formats:
+    - **Backup (JSON):** the complete, restorable backup. One file named `bulletjournal-backup-<username>-YYYY-MM-DD.json` containing:
+      - all templates, including archived ones;
+      - all days with every value, including hidden ones, and the journal text;
+      - the export timestamp and a format version number.
+    - **Spreadsheet (CSV):** one row per day, which opens in Google Sheets or Excel.
+    - **Readable text (TXT):** every day in date order, with its values and journal text.
+  - "Last backup: <date>" is shown next to the menu and tracks JSON backups only, the only complete format.
+  - v1 has no restore, but the JSON format must be complete enough that a restore can be built later.
 
 ## Importing the Google Sheets history
 
