@@ -73,6 +73,7 @@ Format: `YYYY-MM-DD: decision, and why`.
 - 2026-12-06: Devices stay signed in until she signs out, and sign-out is per device. Both devices are hers, and the Free plan can't limit session length anyway (Pro only). Passwords are left to the device's password manager. (To decide: staying signed in)
 - 2026-12-06: The login page remembers the last email on each device by default, with "Forget this email on this device" to clear it. Jonathan chose remember-by-default over opt-in to cut friction on daily use.
 - 2026-12-07: Until v1 release, GitHub Pages follows the branch under test, not `main`. Pages switches to `main` only at go-live (on the release checklist). Testing on the real site works the same on PC and iPhone, and needs no local server.
+- 2026-12-07: Visual design is one pass in Phase 6 (now "Look and feel, and phone layout"), after the month and week views exist, starting from her preferences and 2–3 mock-ups. Earlier phases keep a consistent baseline in shared CSS variables. Styling before every screen exists would be redone.
 
 ## Prototype (reference only)
 
