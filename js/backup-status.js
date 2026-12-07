@@ -24,7 +24,7 @@ export async function loadBackupStatus() {
 // { text, stale } for the reminder line.
 export function describeBackupStatus({ lastBackupAt, editedSince }, now = new Date()) {
   if (!lastBackupAt) {
-    return { text: 'Last backup: never', stale: editedSince > 0 };
+    return { text: 'Last backup: never', stale: true }; // red until the first backup, even with no days yet
   }
   const when = new Date(lastBackupAt);
   const ageDays = Math.floor((now - when) / DAY_MS);
