@@ -305,6 +305,11 @@ Journal text exactly as written…
 
 **Test:** spot-check a few days in every month against the sheet before the sheet is retired.
 
+### Before she switches over (v1 release checklist)
+
+- **Delete every test account** in Supabase (Authentication → Users), leaving only her account. Testing uses throwaway accounts with weak passwords, and they must not stay behind. Deleting a user also deletes its templates, days and settings.
+- After deleting, confirm in the Users list that only her account remains.
+
 ## 7. Requirements changes (approved and applied)
 
 Jonathan approved all six on Dec 6, 2026. They are now in [requirements.md](requirements.md), together with the refined export requirement and "Restore from backup" on the v2 list.
