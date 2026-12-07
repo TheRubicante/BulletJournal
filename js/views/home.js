@@ -1,11 +1,21 @@
 import { el } from '../dom.js';
 import { db } from '../supabase-client.js';
 import { describeAuthError } from '../errors.js';
+import { loadTemplates, isNetworkError } from '../data.js';
+import { addDays, formatLong, parseKey, todayKey } from '../dates.js';
+import { savePendingDrafts } from '../sync.js';
+import { createDayEditor } from './day.js';
 import { openChangePassword } from './change-password.js';
 
-// Placeholder signed-in page for Phase 1. The day view replaces the body in Phase 2.
+// The signed-in page: top bar with the settings menu, day navigation, and the day editor.
+// The open day is in the URL hash (#2026-12-06), so a reload stays on it.
 export function renderHome(root, { signal }, user) {
-  const status = el('p', { class: 'status', role: 'status' });
+  let templateInfo = null; // { templates: Map, defaultTemplateId }
+  let currentDate = null;
+  let editor = null;
+  let navigation = 0; // guards against overlapping day switches
+
+  // Top bar and settings menu
 
   const menu = el('div', { class: 'menu', id: 'settings-menu', hidden: true },
     el('button', { type: 'button', class: 'menu-item', onclick: () => { closeMenu(); openChangePassword(user); } },
@@ -16,26 +26,90 @@ export function renderHome(root, { signal }, user) {
     type: 'button', class: 'secondary', 'aria-haspopup': 'true', 'aria-expanded': 'false',
     'aria-controls': 'settings-menu', onclick: () => (menu.hidden ? openMenu() : closeMenu()),
   }, 'Settings');
+  const pageStatus = el('p', { class: 'page-status', role: 'status' });
+
+  // Day navigation
+
+  const title = el('h2', { class: 'day-title' });
+  const todayButton = el('button', { type: 'button', class: 'secondary', onclick: () => go(todayKey()) }, 'Today');
+  const nav = el('nav', { class: 'day-nav', 'aria-label': 'Days' },
+    el('button', { type: 'button', class: 'secondary', 'aria-label': 'Previous day', onclick: () => go(addDays(currentDate, -1)) },
+      '‹'),
+    title,
+    el('button', { type: 'button', class: 'secondary', 'aria-label': 'Next day', onclick: () => go(addDays(currentDate, 1)) },
+      '›'),
+    todayButton,
+  );
+  const dayArea = el('div', { class: 'day-area' }, el('p', { class: 'muted' }, 'Loading…'));
 
   root.append(
     el('header', { class: 'topbar' },
       el('h1', { class: 'brand' }, 'BulletJournal'),
       el('div', { class: 'menu-wrap' }, menuButton, menu),
     ),
-    el('main', { class: 'home' },
-      el('p', {}, 'Signed in as ', el('strong', {}, user.email), '.'),
-      el('p', { class: 'muted' }, 'The journal itself arrives in the next update.'),
-      status,
-    ),
+    el('main', { class: 'home' }, pageStatus, nav, dayArea),
   );
 
-  // Close the menu on a tap outside it or on Escape. The listeners go away with the view.
   document.addEventListener('pointerdown', (event) => {
     if (!menu.hidden && !menu.parentElement.contains(event.target)) closeMenu();
   }, { signal });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !menu.hidden) { closeMenu(); menuButton.focus(); }
   }, { signal });
+  signal.addEventListener('abort', () => {
+    editor?.destroy();
+    editor?.flush();
+  });
+
+  start();
+
+  async function start() {
+    dayArea.replaceChildren(el('p', { class: 'muted' }, 'Loading…'));
+    try {
+      templateInfo = await loadTemplates();
+    } catch (error) {
+      if (signal.aborted) return;
+      dayArea.replaceChildren(
+        el('p', { class: 'form-message' },
+          isNetworkError(error) ? "Can't load the journal: no connection." : `Can't load the journal: ${error.message}`),
+        el('button', { type: 'button', class: 'secondary', onclick: start }, 'Try again'),
+      );
+      return;
+    }
+    if (signal.aborted) return;
+    window.addEventListener('hashchange', openFromHash, { signal });
+    window.addEventListener('online', () => savePendingDrafts(user.id, currentDate), { signal });
+    await openFromHash();
+    savePendingDrafts(user.id, currentDate);
+  }
+
+  function go(date) {
+    location.hash = date; // hashchange opens it, and Back returns to the previous day
+  }
+
+  async function openFromHash() {
+    const fromHash = location.hash.slice(1);
+    const date = parseKey(fromHash) ? fromHash : todayKey();
+    if (date !== fromHash) history.replaceState(null, '', `#${date}`);
+    if (date === currentDate) return;
+
+    const token = ++navigation;
+    currentDate = date;
+    title.textContent = formatLong(date);
+    todayButton.disabled = date === todayKey();
+
+    // Save the day being left before opening the next, so the two never race.
+    const previous = editor;
+    editor = null;
+    if (previous) {
+      previous.destroy();
+      await previous.flush();
+    }
+    if (token !== navigation || signal.aborted) return;
+
+    editor = createDayEditor({ userId: user.id, date, ...templateInfo });
+    dayArea.replaceChildren(editor.element);
+  }
 
   function openMenu() {
     menu.hidden = false;
@@ -49,10 +123,11 @@ export function renderHome(root, { signal }, user) {
 
   async function signOut() {
     closeMenu();
-    status.textContent = 'Signing out…';
+    pageStatus.textContent = 'Signing out…';
+    await editor?.flush(); // anything that can't save stays in this device's draft for next time
     // 'local' signs out this device only, so the other device stays signed in.
     const { error } = await db.auth.signOut({ scope: 'local' });
-    if (error) status.textContent = `Couldn't sign out. ${describeAuthError(error)}`;
+    if (error) pageStatus.textContent = `Couldn't sign out. ${describeAuthError(error)}`;
     // On success main.js sees the session end and shows the login page.
   }
 }
