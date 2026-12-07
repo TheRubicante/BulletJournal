@@ -6,6 +6,7 @@ import { addDays, formatLong, parseKey, todayKey } from '../dates.js';
 import { savePendingDrafts } from '../sync.js';
 import { createDayEditor } from './day.js';
 import { openChangePassword } from './change-password.js';
+import { openExport } from './export-dialog.js';
 
 // The signed-in page: top bar with the settings menu, day navigation, and the day editor.
 // The open day is in the URL hash (#2026-12-06), so a reload stays on it.
@@ -18,6 +19,8 @@ export function renderHome(root, { signal }, user) {
   // Top bar and settings menu
 
   const menu = el('div', { class: 'menu', id: 'settings-menu', hidden: true },
+    el('button', { type: 'button', class: 'menu-item', onclick: () => { closeMenu(); openExport(user); } },
+      'Export…'),
     el('button', { type: 'button', class: 'menu-item', onclick: () => { closeMenu(); openChangePassword(user); } },
       'Change password'),
     el('button', { type: 'button', class: 'menu-item', onclick: signOut }, 'Sign out'),

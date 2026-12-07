@@ -317,3 +317,27 @@ select {
 }
 
 .journal:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Export */
+
+.last-backup { margin: 0 0 1rem; color: var(--muted); font-size: 0.9rem; }
+
+.export-options { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
+
+.export-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.export-option:hover:not(:disabled) { border-color: var(--accent); }
+.export-option span { font-size: 0.85rem; color: var(--muted); }
+
+.export-result p { margin: 0 0 0.75rem; }
+.export-result:empty { display: none; }
