@@ -131,7 +131,28 @@ button:disabled { opacity: 0.6; cursor: default; }
 
 .brand { font-size: 1.15rem; margin: 0; }
 
+.topbar-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+}
+
 .menu-wrap { position: relative; }
+
+/* "Last backup" under the Settings button; red when it's time for a backup. */
+.backup-reminder {
+  min-height: 0;
+  padding: 0.1rem 0;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+.backup-reminder:hover { text-decoration: underline; }
+.backup-reminder.stale { color: var(--danger); font-weight: 700; }
 
 .menu {
   position: absolute;

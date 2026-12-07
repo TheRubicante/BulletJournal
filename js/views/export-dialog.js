@@ -23,7 +23,8 @@ const FORMATS = [
   },
 ];
 
-export function openExport(user) {
+// onBackup is called after a JSON backup has been recorded, so "Last backup" elsewhere can refresh.
+export function openExport(user, { onBackup } = {}) {
   const lastBackup = el('p', { class: 'last-backup' }, 'Last backup: checking…');
   const result = el('div', { class: 'export-result', role: 'status' });
   const optionButtons = FORMATS.map((format) => el('button', {
@@ -116,6 +117,7 @@ export function openExport(user) {
       return;
     }
     showLastBackup(data);
+    onBackup?.();
   }
 
   function setBusy(busy) {

@@ -223,6 +223,7 @@ The **Export** menu offers three formats. **Backup (JSON)** comes first and is l
 - **PC:** a normal file download.
 - **iPhone:** the share sheet (Save to Files, AirDrop, Mail and so on), using the Web Share API with a file. If the API is unavailable, it falls back to a download.
 - **"Last backup"** is stored in `user_settings.last_backup_at`, so both devices show the same date. It is set when the download starts or the share sheet completes, but not when sharing is cancelled. A browser can't confirm the file actually reached storage, so the app shows the counts it exported ("312 days, 3 templates") for her to compare.
+- **Reminder:** "Last backup: M/D/YYYY HH:MM" in small text under the Settings button, which opens Export when tapped. It turns red, with the reason, when there has never been a backup (and some day exists), the last one is more than 30 days old, or more than 10 days have been edited since (days whose `updated_at` is after `last_backup_at`). It refreshes on start, on returning to the app, on changing day, and after a backup. The limits are constants in `js/backup-status.js`.
 - **Download and share:** these work the same way for all three formats, and the CSV and TXT use the same paged, count-checked fetch.
 
 **Spreadsheet (CSV)**

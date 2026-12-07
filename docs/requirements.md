@@ -120,6 +120,7 @@ The data is structured so that templates can change freely and v2 analytics can 
     - **Spreadsheet (CSV):** one row per day, which opens in Google Sheets or Excel.
     - **Readable text (TXT):** every day in date order, with its values and journal text.
   - "Last backup: <date>" is shown next to the menu and tracks JSON backups only, the only complete format.
+  - It also appears in small text under the Settings button on every screen (e.g. "Last backup: 12/4/2026 23:52"), as a reminder; tapping it opens Export. It turns red when there has never been a backup, when the last one is more than 30 days old, or when more than 10 days have been edited since.
   - v1 has no restore, but the JSON format must be complete enough that a restore can be built later.
 
 ## Importing the Google Sheets history
