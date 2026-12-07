@@ -80,6 +80,18 @@ button:disabled { opacity: 0.6; cursor: default; }
 .primary { background: var(--accent); color: var(--accent-ink); }
 .secondary { background: transparent; color: var(--ink); border-color: var(--line); }
 
+.field-extra { margin: -0.75rem 0 1rem; }
+
+.link {
+  min-height: 0;
+  padding: 0.25rem 0;
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font-size: 0.9rem;
+  text-decoration: underline;
+}
+
 .form-message { min-height: 1.5em; margin: 0 0 1rem; color: var(--danger); }
 .form-message:empty { min-height: 0; margin: 0; }
 

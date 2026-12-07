@@ -1,12 +1,16 @@
 import { el } from '../dom.js';
 import { db } from '../supabase-client.js';
 import { describeAuthError } from '../errors.js';
+import { getRememberedEmail, rememberEmail, forgetEmail } from '../remembered-email.js';
 
 export function renderLogin(root) {
+  const remembered = getRememberedEmail();
   const email = el('input', {
     type: 'email', name: 'email', autocomplete: 'username', required: true,
-    autocapitalize: 'none', spellcheck: 'false',
+    autocapitalize: 'none', spellcheck: 'false', value: remembered || null,
   });
+  const forget = el('div', { class: 'field-extra', hidden: !remembered },
+    el('button', { type: 'button', class: 'link', onclick: onForget }, 'Forget this email on this device'));
   const password = el('input', {
     type: 'password', name: 'password', autocomplete: 'current-password', required: true,
   });
@@ -16,6 +20,7 @@ export function renderLogin(root) {
   const form = el('form', { class: 'card', onsubmit: onSubmit },
     el('h1', {}, 'BulletJournal'),
     el('label', {}, 'Email', email),
+    forget,
     el('label', {}, 'Password', password),
     message,
     submit,
@@ -27,16 +32,23 @@ export function renderLogin(root) {
     message.textContent = '';
     submit.disabled = true;
     submit.textContent = 'Signing in…';
-    const { error } = await db.auth.signInWithPassword({
-      email: email.value.trim(),
-      password: password.value,
-    });
+    const address = email.value.trim();
+    const { error } = await db.auth.signInWithPassword({ email: address, password: password.value });
     if (error) {
       message.textContent = describeAuthError(error);
       submit.disabled = false;
       submit.textContent = 'Sign in';
       password.select();
+      return;
     }
-    // On success main.js sees the new session and swaps the view.
+    rememberEmail(address);
+    // main.js sees the new session and swaps the view.
+  }
+
+  function onForget() {
+    forgetEmail();
+    email.value = '';
+    forget.hidden = true;
+    email.focus();
   }
 }
