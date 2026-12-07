@@ -309,6 +309,7 @@ Journal text exactly as written…
 
 - **Delete every test account** in Supabase (Authentication → Users), leaving only her account. Testing uses throwaway accounts with weak passwords, and they must not stay behind. Deleting a user also deletes its templates, days and settings.
 - After deleting, confirm in the Users list that only her account remains.
+- **Switch GitHub Pages to `main`** (Settings → Pages). Until release it follows whichever branch is being tested.
 
 ## 7. Requirements changes (approved and applied)
 
