@@ -67,7 +67,7 @@ days
   user_id         uuid → auth.users
   date            date          -- local calendar date, never UTC
   template_id     uuid → templates
-  values          jsonb         -- field values keyed by ID, see below
+  field_values    jsonb         -- field values keyed by ID, see below
   journal         text
   updated_at      timestamptz
   updated_device  text
@@ -97,7 +97,7 @@ user_settings
 ]
 ```
 
-`days.values` stores values against IDs, never positions:
+`days.field_values` stores values against IDs, never positions. (The column isn't called `values` because that is a reserved word in SQL.)
 
 ```json
 {
@@ -109,7 +109,7 @@ user_settings
 ```
 
 - **No empty days.** `save_day` takes the page's `template_id` on every call. It deletes the row when the saved content is empty, and creates it again on the next input. "Empty" means no ticks, no dropdown choice, no number, no short text, and journal text that is empty or only whitespace. Hidden values count as data, so a day with hidden values is never empty.
-- **Values outlive fields.** `values` is never pruned. "Hidden data" means keys with content that the day's template doesn't show, which is exactly what the warnings count.
+- **Values outlive fields.** `field_values` is never pruned. "Hidden data" means keys with content that the day's template doesn't show, which is exactly what the warnings count.
 - **Save as new template** copies the field, habit and option IDs. Values carry over between the two templates, but each template's labels, colours and order are its own, so editing the copy leaves days on the original alone.
 - **Why JSON columns** rather than a row per value: one record per day as required, one query per month, and Postgres can still query inside them for v2 analytics.
 - **Limits** (5 groups × 5 habits, 4 dropdowns × 5 options, 3 numbers, 3 short texts, 50 characters, 0–99) are checked in the browser and again in the save functions. They are not built into the table structure, so they are easy to raise later.
@@ -190,7 +190,7 @@ Each phase ends in something usable to test. The order is changed from the sugge
 - Journal for real on one device. Cut the connection mid-sentence and reload, and nothing is lost.
 - Confirm a second test account sees no data.
 - On a day using a non-default template (seeded for testing), delete the last character and keep typing: the template stays. Then leave the day, or reload it, while it's empty: it's gone and shows the default.
-- On the PC and on the iPhone:
+- On the PC (phones don't show Export):
   - take a backup and confirm it contains every day and every template: the counts the app shows match the file, and a few days' values and journal text match the app;
   - open the CSV in Google Sheets and Excel;
   - open the TXT in a notes app.
@@ -215,16 +215,16 @@ The **Export** menu offers three formats. **Backup (JSON)** comes first and is l
     "app_version": "…",
     "user": { "id": "…", "email": "…" },
     "templates": [ "every template, archived included, every column" ],
-    "days": [ "every day record in date order: date, template_id, values (hidden ones included), journal, updated_at, updated_device" ]
+    "days": [ "every day record in date order: date, template_id, field_values (hidden ones included), journal, updated_at, updated_device" ]
   }
   ```
 
   Locks are left out because they are temporary. Nothing is converted or trimmed, and all IDs are kept, so a v2 restore can write the file straight back.
 - **Complete as history grows:** the Supabase API returns at most 1,000 rows per request by default. The export therefore fetches in pages and checks its totals against a count query before saving. If they don't match, it stops with an error rather than saving a partial file.
-- **PC:** a normal file download.
-- **iPhone:** the share sheet (Save to Files, AirDrop, Mail and so on), using the Web Share API with a file. If the API is unavailable, it falls back to a download.
-- **"Last backup"** is stored in `user_settings.last_backup_at`, so both devices show the same date. It is set when the download starts or the share sheet completes, but not when sharing is cancelled. A browser can't confirm the file actually reached storage, so the app shows the counts it exported ("312 days, 3 templates") for her to compare.
-- **Download and share:** these work the same way for all three formats, and the CSV and TXT use the same paged, count-checked fetch.
+- **PC only:** a normal file download. Phones and tablets don't show Export, because saving files there isn't worth the trouble (Jonathan's call, Dec 7, 2026).
+- **"Last backup"** is stored in `user_settings.last_backup_at`, so both devices show the same date. It is set when the download starts. A browser can't confirm the file actually reached storage, so the app shows the counts it exported ("312 days, 3 templates") for her to compare.
+- **Reminder:** "Last backup: M/D/YYYY HH:MM" in small text under the Settings button. On the PC it opens Export when tapped; on a phone it is plain text, a reminder to back up from the PC. It turns red, with the reason, when there has never been a backup (even before any day exists), the last one is more than 30 days old, or more than 10 days have been edited since (days whose `updated_at` is after `last_backup_at`). It refreshes on start, on returning to the app, on changing day, and after a backup. The limits are constants in `js/backup-status.js`.
+- **Download:** works the same way for all three formats, and the CSV and TXT use the same paged, count-checked fetch.
 
 **Spreadsheet (CSV)**
 

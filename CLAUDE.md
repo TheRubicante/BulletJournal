@@ -74,6 +74,8 @@ Format: `YYYY-MM-DD: decision, and why`.
 - 2026-12-06: The login page remembers the last email on each device by default, with "Forget this email on this device" to clear it. Jonathan chose remember-by-default over opt-in to cut friction on daily use.
 - 2026-12-07: Until v1 release, GitHub Pages follows the branch under test, not `main`. Pages switches to `main` only at go-live (on the release checklist). Testing on the real site works the same on PC and iPhone, and needs no local server.
 - 2026-12-07: Visual design is one pass in Phase 6 (now "Look and feel, and phone layout"), after the month and week views exist, starting from her preferences and 2–3 mock-ups. Earlier phases keep a consistent baseline in shared CSS variables. Styling before every screen exists would be redone.
+- 2026-12-07: "Last backup" also shows under the Settings button as a reminder, and turns red after 30 days, more than 10 edited days, or never. Jonathan asked for it so backups happen without having to remember.
+- 2026-12-07: Export is PC only; phones and tablets hide it, and the share-sheet code is gone. Saving files on the iPhone isn't worth the trouble. The "Last backup" reminder still shows on the phone, as plain text.
 
 ## Prototype (reference only)
 
