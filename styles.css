@@ -1,33 +1,13 @@
 :root {
-  /* Page background, and the colours for text placed directly on it. */
-  --paper: #224728;
-  --paper-text: #eef2ea;
-  --paper-muted: #b9cabb;
-  --paper-danger: #ffb3a7;
-  --paper-ok: #a6e3b0;
-  --paper-focus: #f3d58a;
-  --paper-edge: rgb(255 255 255 / 0.35);
-
-  /* Light surfaces (cards, menus, dialogs, notices, habit groups, inputs) and their text. */
+  --paper: #f7f3ea;
   --card: #fffdf8;
-  --hover: #f3efe6;
   --ink: #26323f;
-  --ink-muted: #6b7380;
-  --ink-danger: #a23b2a;
-  --ink-ok: #2f6b3a;
+  --muted: #6b7380;
   --line: #ddd5c4;
   --accent: #2f4a5f;
   --accent-ink: #ffffff;
+  --danger: #a23b2a;
   --radius: 10px;
-
-  /* Context colours: the page's by default; light surfaces switch them (see "Light surfaces" below). */
-  --text: var(--paper-text);
-  --muted: var(--paper-muted);
-  --danger: var(--paper-danger);
-  --ok: var(--paper-ok);
-  --focus: var(--paper-focus);
-  --edge: var(--paper-edge);
-
   color-scheme: light;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   line-height: 1.5;
@@ -44,7 +24,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   background: var(--paper);
-  color: var(--text);
+  color: var(--ink);
   font-size: 1rem;
   /* Keep content clear of the notch and home bar when opened from the iPhone Home Screen. */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -82,7 +62,7 @@ input {
 }
 
 input:focus-visible, button:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -98,7 +78,7 @@ button {
 button:disabled { opacity: 0.6; cursor: default; }
 
 .primary { background: var(--accent); color: var(--accent-ink); }
-.secondary { background: transparent; color: var(--text); border-color: var(--edge); }
+.secondary { background: transparent; color: var(--ink); border-color: var(--line); }
 
 .field-extra { margin: -0.75rem 0 1rem; }
 
@@ -122,17 +102,6 @@ button:disabled { opacity: 0.6; cursor: default; }
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 1.5rem;
-}
-
-/* Light surfaces: dark text and the matching status, focus and border colours. */
-.card, .topbar, .menu, .dialog, .notice, .habit-group {
-  --text: var(--ink);
-  --muted: var(--ink-muted);
-  --danger: var(--ink-danger);
-  --ok: var(--ink-ok);
-  --focus: var(--accent);
-  --edge: var(--line);
-  color: var(--text);
 }
 
 /* Login */
@@ -185,7 +154,7 @@ button:disabled { opacity: 0.6; cursor: default; }
   color: var(--ink);
 }
 
-.menu-item:hover { background: var(--hover); }
+.menu-item:hover { background: var(--paper); }
 
 .home { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem; }
 .status { color: var(--muted); }
@@ -233,7 +202,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 }
 
 .save-status { color: var(--muted); }
-.save-status[data-state="saved"] { color: var(--ok); }
+.save-status[data-state="saved"] { color: #2f6b3a; }
 .save-status[data-state="error"] { color: var(--danger); font-weight: 600; }
 
 button.small { min-height: 36px; padding: 0.25rem 0.75rem; font-size: 0.9rem; }
@@ -347,4 +316,4 @@ select {
   resize: vertical;
 }
 
-.journal:focus-visible, select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.journal:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
