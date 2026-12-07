@@ -1,0 +1,299 @@
+# BulletJournal v1 Build Plan
+
+Dec 6, 2026 · Approved by Jonathan with amendments
+
+This plan turns [requirements.md](requirements.md) into a stack, a database schema and seven phases, each ending in something usable you can test. Settled decisions are recorded in [CLAUDE.md](../CLAUDE.md#decisions). Changes this plan made to the requirements are listed in [section 7](#7-requirements-changes-approved-and-applied), and the items still waiting for you are in [section 8](#8-still-open).
+
+## 1. Stack
+
+### Front end: vanilla JS (approved)
+
+Plain HTML, CSS and JavaScript as ES modules, with no build step and one library: supabase-js, vendored as a single pinned file.
+
+| Concern | Vanilla ES modules | Small framework (Preact+htm, Svelte, Vue) |
+| --- | --- | --- |
+| Rich templates and the template editor | Needs a small render-helper module and some discipline. The editor is the largest piece of work. | Less code for the editor's add/remove/reorder lists. |
+| Autosave and "nothing typed is ever lost" | Full control. The journal `<textarea>` is created once and never re-rendered while it exists. | Re-rendering can replace or reset a focused textarea and lose the cursor or text. Avoidable, but it is the main way these apps lose typing. |
+| Editing lock | A small state machine plus Supabase calls. | Same; no framework advantage. |
+| Phone and PC | CSS does the work. | Same. |
+| Weight and maintenance | Nothing to install or upgrade. Deploy is "push the files". | Svelte and Vue need Node and a build in CI. Preact+htm can skip the build but adds a second library and its patterns. |
+| Handing it to a future admin | Readable by anyone who knows basic web code. | Needs framework knowledge. |
+
+The app is three views and one editor, and its hardest requirement (never lose text) favours direct control of the DOM. If the template editor becomes painful, a no-build library like Preact+htm could be added for the editor alone, with your approval.
+
+Because ES modules and Supabase Auth need http, local testing uses a static server instead of opening `index.html` from disk. CLAUDE.md has the commands.
+
+### Back end: GitHub Pages + Supabase holds up, with one change
+
+| Piece | Verdict | Notes |
+| --- | --- | --- |
+| GitHub Pages | Fine | Serves the repo root of `main`. The repo is public, so the code is visible but the data is not. |
+| Supabase Auth (email + password) | Fine | Her account is created by hand; public sign-ups are off. Sessions refresh until sign-out by default. |
+| Postgres + row-level security | Fine | Every table has `user_id` and the policy `user_id = auth.uid()`. Phase 2 tests that a second account sees nothing. |
+| Realtime presence as the lock | **Change this** | Presence says who is online; it cannot settle a takeover, and a sleeping iPhone misses messages. The lock lives in a table, and the save function refuses saves from a device that doesn't hold it. Realtime only delivers the instant "editing moved" notice. See [section 4](#4-editing-lock-design). |
+| PWA on iPhone | Fine | Add to Home Screen. Also helps with Safari's storage clearing (risk 4 below). |
+
+Free-tier facts, checked Dec 6, 2026 (re-check at Phase 1):
+
+- **Pausing:** a free project pauses after 1 week with no activity. It isn't deleted, but must be restored by hand from the dashboard. A GitHub Actions cron calls a tiny `keep_alive()` database function twice a week to prevent this.
+- **The cron's own caveat:** GitHub disables scheduled workflows in a public repo after 60 days with no repo activity. Commits count; using the app does not. GitHub emails a warning first, and re-enabling is one click in the Actions tab. During long quiet stretches, make a commit every month or so, or re-enable it when warned.
+- **Size:** 2 active projects and a 500 MB database. Ten years of daily journaling is a few tens of MB.
+- **Backups:** the Free plan appears to give no downloadable backups (to confirm at Phase 1). The JSON export is therefore built in Phase 2, not left to the end.
+
+### Risks and how the plan handles them
+
+1. **Lock edge cases** (sleep, closed tabs, dropped connections): the lock is enforced on the server and expires on its own; see [section 4](#4-editing-lock-design).
+2. **Closing a tab mid-save:** browsers may cancel the last request. The local draft is the real guarantee, and it is restored on the next visit.
+3. **Month view on a phone:** up to 25 checkboxes and 4 dropdowns per day cannot fit in a seventh of a phone screen. On narrow screens, month shows a compact summary and week becomes a list.
+4. **iPhone storage:** Safari can clear a site's stored data (draft, login) after 7 days without use in a browser tab. Using the Home Screen app avoids most of this. Drafts are short-term protection, not storage.
+5. **Template edits while a day is open elsewhere:** handled by keeping the journal editor out of every re-render ([section 5](#5-day-view-rules)).
+
+## 2. Database schema
+
+The schema follows the "Data model principles" in the requirements. IDs are UUIDs. Nested IDs (fields, habits, options) are created in the browser with `crypto.randomUUID()` and never change.
+
+```text
+templates
+  id            uuid primary key
+  user_id       uuid  → auth.users
+  name          text
+  short_name    text           -- shown in the day view's template dropdown
+  is_default    boolean        -- exactly one per user; never archived or deleted
+  archived      boolean        -- hidden from the dropdown, still renders its days
+  fields        jsonb          -- ordered array, see below
+  created_at, updated_at
+
+days
+  user_id         uuid → auth.users
+  date            date          -- local calendar date, never UTC
+  template_id     uuid → templates
+  values          jsonb         -- field values keyed by ID, see below
+  journal         text
+  updated_at      timestamptz
+  updated_device  text
+  primary key (user_id, date)
+
+day_locks
+  user_id, date                 -- primary key
+  device_id       text          -- random UUID kept in the browser
+  device_label    text          -- e.g. "iPhone Safari"
+  heartbeat_at    timestamptz
+
+user_settings
+  user_id           uuid primary key → auth.users
+  last_exported_at  timestamptz   -- shared by all her devices
+```
+
+`templates.fields` is the ordered list of fields. The journal text is always present and always last, so it is not stored:
+
+```json
+[
+  { "id": "…", "type": "habit_group", "label": "Group A", "color": "blue",
+    "habits": [ { "id": "…", "label": "Habit 1" } ] },
+  { "id": "…", "type": "dropdown", "label": "Mood",
+    "options": [ { "id": "…", "label": "Option 1", "text_color": "#…", "bg_color": "#…" } ] },
+  { "id": "…", "type": "number", "label": "Count" },
+  { "id": "…", "type": "short_text", "label": "Note" }
+]
+```
+
+`days.values` stores values against IDs, never positions:
+
+```json
+{
+  "<habitGroupId>": { "<habitId>": true },
+  "<dropdownId>": "<optionId>",
+  "<numberId>": 7,
+  "<shortTextId>": "text up to 50 characters"
+}
+```
+
+- **Values outlive fields.** `values` is never pruned. "Hidden data" means keys with content that the day's template doesn't show, which is exactly what the warnings count.
+- **Save as new template** copies the field, habit and option IDs. Values carry over between the two templates, but each template's labels, colours and order are its own, so editing the copy leaves days on the original alone.
+- **Why JSON columns** rather than a row per value: one record per day as required, one query per month, and Postgres can still query inside them for v2 analytics.
+- **Limits** (5 groups × 5 habits, 4 dropdowns × 5 options, 3 numbers, 3 short texts, 50 characters, 0–99) are checked in the browser and again in the save functions. They are not built into the table structure, so they are easy to raise later.
+- **Writes go through database functions** (`save_day`, `save_template`, `claim_lock`, `release_lock`, `keep_alive`) so that checks can't be skipped.
+- The view preference (month or week) is stored per device in the browser. `user_settings` holds only what all her devices should agree on, which in v1 is the last export date.
+
+## 3. Reuse or start fresh
+
+**Start fresh.** The prototype is tagged `prototype-v0` and removed from `main` at the start of Phase 1. Its core is the wrong shape for v1:
+
+- Habits stored by position.
+- UTC date keys.
+- Records created by viewing.
+- Unescaped `innerHTML` with inline handlers.
+- Month navigation that skips months.
+- No network layer.
+
+Carried over as ideas, rewritten:
+
+- The Sunday-to-Saturday week and padded-month date logic, using local dates and stepping months from day 1.
+- The colour-tinted habit boxes.
+- The today and other-month highlighting.
+
+## 4. Editing lock design
+
+1. Opening a day calls `claim_lock(date, device)`. If another device holds a live lock, the day opens read-only with "This day is already being edited on a different device" and **Take over editing**, which calls `claim_lock(…, force = true)`.
+2. `save_day` saves only if this device holds the lock. This is what makes takeover safe: a device that was asleep or offline when it lost the lock cannot overwrite the new one's work when it wakes. Its rejected text stays as a local draft.
+3. Realtime watches `day_locks`. The device that lost the lock switches to read-only immediately if it is awake. If it isn't, it finds out on its next save or when it comes back into view.
+4. Returning to a device that lost the lock with a draft shows "You had unsaved changes when editing moved to another device", with View, Copy and Discard.
+5. **Timing:** heartbeat every 30 s while the page is visible, and the lock expires 3 minutes after the last heartbeat. Browsers slow timers in background tabs to about once a minute (iPhone may freeze them entirely), so a 90 s expiry could drop a lock held by a merely hidden tab after one late heartbeat. Three minutes tolerates two missed throttled beats. The cost of a longer expiry is small, because a forgotten tab never blocks her: Take over editing is always one click.
+6. When the page becomes visible again it re-checks the lock before allowing any edit. When it is hidden, it saves immediately and keeps the lock until it expires.
+7. Week-view quick ticks claim no lock. Each tick goes through `save_day`'s check and is refused while another device holds the day, which then shows a lock icon.
+
+## 5. Day view rules
+
+- **Autosave** 2 seconds after typing stops, and immediately when leaving the day, switching views or hiding the page. Every change is also written to a local draft at once, which is cleared only when the server confirms the save.
+- **Status line:** "Saving…", "Saved" or "Not saved: no connection", with a small **Save now** button that saves straight away.
+- **The journal editor is never rebuilt.** The fields area and the journal editor are separate parts of the page. Template changes (including ones made on another device and arriving live) re-render only the fields area, and the journal `<textarea>` is never re-created, cleared or re-filled once it is showing a day.
+- **Days are created on first edit,** not by viewing. An untouched day shows the current default template.
+- Text is always inserted as text, never as HTML, so labels and journal content can't break the page.
+
+## 6. Phases
+
+Each phase ends in something usable to test. The order is changed from the suggested one:
+
+- The day view comes second, because it is where she spends her time and where the risk of lost text lives.
+- The lock follows straight after, because a second device appears as soon as the day view is usable, and the lock shapes how saving works.
+- The template editor comes after both, so its "used by N days" and hidden-data warnings can be tested against real days.
+- Export comes early because the Free plan may have no backups.
+
+### Phase 1: Skeleton, login, deploy
+
+**Prerequisites (yours):** the repo has been moved to `C:\dev\BulletJournal`. At the start of the phase I'll give you a step-by-step list of exactly what to set up in the Supabase dashboard and GitHub, and which values to give me: the project URL and publishable key, never the secret key.
+
+- Work on branch `phase-1-skeleton` (see the Git workflow in CLAUDE.md). Tag the current `main` as `prototype-v0` and push the tag first, then remove the prototype files on the branch. They leave `main` when you approve the merge.
+- Page layout, vendored supabase-js, and a config file holding the project URL and publishable key.
+- Login, sign-out, and **Change password** inside the app. A forgotten password in v1 is reset by you from the dashboard.
+- GitHub Pages deployment, PWA manifest and icon.
+- Keep-alive GitHub Actions cron and the `keep_alive()` function.
+
+**Test:** log in, change the password, and log out at the github.io address on PC and on the iPhone Home Screen app.
+
+### Phase 2: Schema, day view, autosave, export
+
+- All tables, row-level security, the save functions, and a default template seeded with placeholder fields.
+- Day view with every field type, prev/next/today, autosave, local draft, status line and Save now.
+- A settings menu holding **Export all data**, Change password and Sign out.
+- **Export all data**, described below.
+
+**Test:** journal for real on one device. Cut the connection mid-sentence and reload, and nothing is lost. Confirm a second test account sees no data. Export on the PC and on the iPhone, then confirm each file contains every day and every template: the counts the app shows match the counts in the file, and a few days' values and journal text match the app. Phase 4 repeats this check with an archived template and a hidden value.
+
+#### Export design
+
+- **Where:** the settings menu, with "Last exported: <date>" next to the button.
+- **File:** one JSON file named `bulletjournal-backup-<username>-YYYY-MM-DD.json`.
+  - `<username>` is the part of her login email before the "@", with anything other than letters, digits, `-` and `_` replaced by `-`.
+  - The date is the local date.
+- **Contents:** everything needed to rebuild her journal:
+
+  ```json
+  {
+    "format": "bulletjournal-backup",
+    "format_version": 1,
+    "exported_at": "2026-12-06T21:04:00-05:00",
+    "app_version": "…",
+    "user": { "id": "…", "email": "…" },
+    "templates": [ "every template, archived included, every column" ],
+    "days": [ "every day record in date order: date, template_id, values (hidden ones included), journal, updated_at, updated_device" ]
+  }
+  ```
+
+  Locks are left out because they are temporary. Nothing is converted or trimmed, and all IDs are kept, so a v2 restore can write the file straight back.
+- **Complete as history grows:** the Supabase API returns at most 1,000 rows per request by default. The export therefore fetches in pages and checks its totals against a count query before saving. If they don't match, it stops with an error rather than saving a partial file.
+- **PC:** a normal file download.
+- **iPhone:** the share sheet (Save to Files, AirDrop, Mail and so on), using the Web Share API with a file. If the API is unavailable, it falls back to a download.
+- **"Last exported"** is stored in `user_settings`, so both devices show the same date. It is set when the download starts or the share sheet completes, but not when sharing is cancelled. A browser can't confirm the file actually reached storage, so the app shows the counts it exported ("312 days, 3 templates") for her to compare.
+
+#### Readable text export (awaiting your decision)
+
+**Recommendation: add it,** as a second button, **Export as readable text**, in Phase 2. It produces `bulletjournal-journal-<username>-YYYY-MM-DD.txt`:
+
+```text
+2026-12-06 (Saturday) · Template: Daily
+Group A: Habit 1 ✓, Habit 2 ✓, Habit 3 –
+Mood: Option 2
+Count: 4
+Note: placeholder text
+Hidden: Old habit ✓
+
+Journal text exactly as written…
+────────
+```
+
+**Why add it:**
+- The JSON is built for restoring, not reading. Habit ticks and dropdown choices are stored as IDs, so finding out what she ticked on a given day means cross-referencing the templates by hand.
+- If the app or Supabase were ever gone, the text file is what she could actually open and read, in any notes app, on any device, now or in twenty years.
+- It costs little: it uses the same data fetch as the JSON, plus the label lookups the day view already needs.
+
+**Why not:**
+- It is a second file to keep.
+- It can't be restored from, so it must never be the only backup. The button and the file header will say so.
+- It holds the full journal in plain text, though the JSON already does as well.
+
+**Labels:** each value is labelled from the day's template. Hidden values are labelled from whichever template defines that ID, or shown as "(removed field)" if none does.
+
+### Phase 3: Editing lock
+
+- Everything in [section 4](#4-editing-lock-design).
+
+**Test:** with two devices, take over editing in both directions; put the phone to sleep mid-edit and take over from the PC; close a tab and check the lock expires; recover and copy an unsaved draft.
+
+### Phase 4: Template editor
+
+- Create, edit, rename and reorder fields within the limits; set the default; **save as new template**.
+- Before saving an edit: "Used by N days", plus a specific warning when the change would hide filled-in data (for example, a removed habit that has ticks).
+- The day view's template dropdown, with the hidden-data warning before switching.
+- **Bulk apply** a template to a range of past days, with the same warnings.
+  - It changes the template only on days in the range that already have a record. It never creates records for days nobody has edited: an empty day shows the default anyway, so a record would add nothing but rows.
+  - Days open on another device are skipped and listed in the result.
+  - Imported days (Phase 7) are records, so bulk apply works on them.
+- **Choosing a template for a day not yet created:** picking a template from the day view's dropdown counts as the first edit and creates that day's record with the chosen template. This replaces the workaround of temporarily changing the default, which would also change every other untouched day, on every device, while it was set.
+- **Default template (decided):** exactly one template is the default at all times. Ticking "Use as default" on another template moves the flag. The default can be edited, but not archived or deleted; to retire it, make another template the default first. `save_template` and the database enforce this as well as the editor.
+- **Deletion rule (decided):** a non-default template used by any day cannot be deleted, only archived. Archived templates are hidden from the dropdown but still render their days, and can be unarchived. A non-default template that no day uses can be deleted.
+
+**Test:** rebuild her real layout (in the app, not the repo); rename and reorder habits and confirm past days are unchanged; remove a ticked habit and see the warning; save as new and confirm old days are untouched.
+
+### Phase 5: Month and week views
+
+- Month: habits and dropdowns at a glance, with dropdown choices as coloured chips, short texts and counts if space allows, and a filled/empty journal indicator.
+- Week: the same with more room, a 1–2 line journal preview, and quick ticks and picks (lock-aware).
+- Click a day to open it, and remember the selected view per device.
+
+**Test:** browse months and weeks, tick a habit from the week view, and try to tick a day that is open on the other device.
+
+### Phase 6: Phone layout polish
+
+- Compact month summary and list-style week on narrow screens.
+- Touch-sized controls; the iOS keyboard not covering the journal; Home Screen safe areas.
+
+**Test:** a week of real use on the iPhone.
+
+### Phase 7: Spreadsheet import
+
+**Prerequisites:** get an `.xlsx` download of the Google Sheet, and choose the import script's language (Node or Python, which need your approval). The `.xlsx`, the column mapping and the secret key stay outside the repo (for example in `C:\dev\bj-private\`). Only the generic import script is committed.
+
+- Map each monthly tab: habit columns, which colours mean which group, and where the journal text sits.
+- Create **one template per distinct monthly layout**, so old days look as they did when written.
+- A dry run reports days found, days that would be imported, and anything unreadable. Then the real import runs into her account.
+
+**Test:** spot-check a few days in every month against the sheet before the sheet is retired.
+
+## 7. Requirements changes (approved and applied)
+
+Jonathan approved all six on Dec 6, 2026. They are now in [requirements.md](requirements.md), together with the refined export requirement and "Restore from backup" on the v2 list.
+
+1. **Closing the tab:** change "immediately when … closing the tab" to "best effort when closing the tab; the local draft always keeps the text and restores it on the next visit." Browsers can't promise a request finishes as a tab closes.
+2. **Phone month view:** on a phone, month shows a compact per-day summary (for example, habits ticked out of total, plus dropdown colour) and week shows a list. Full habit boxes appear on PC month view and in the phone day view.
+3. **Days are not created by viewing:** a day record is created on its first edit. Until then it shows the current default template, so changing the default affects untouched days but never edited ones.
+4. **Lock via the database:** replace "Supabase Realtime (presence)" as the device lock with "a lock table enforced when saving, with Realtime used to notify the other device", and add the timing: locks expire 3 minutes after a device goes quiet.
+5. **Default template and deletion:** add the rules from Phase 4. Exactly one default exists at all times, and it can only be edited, never archived or deleted (your decision of Dec 6). Other templates in use can only be archived; unused ones can be deleted.
+6. **Password change in the app:** add it to "Platform, hosting and accounts" (Phase 1). A forgotten password is reset by the admin in v1.
+
+## 8. Still open
+
+- **Readable text export:** recommended in [Phase 2](#readable-text-export-awaiting-your-decision); waiting for your yes or no.
+- **Choosing a template for a day not yet created** ([Phase 4](#phase-4-template-editor)): picking one creates the day. Not yet in the requirements; it waits for your confirmation.
+- **Staying signed in** (To decide): recommend staying signed in until she signs out, which is Supabase's default, since both devices are hers. Setting a fixed session length may need a paid plan; to confirm at Phase 1.
+- **Get the .xlsx** (To decide): needed before Phase 7 only.
