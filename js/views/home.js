@@ -1,7 +1,7 @@
 import { el } from '../dom.js';
 import { db } from '../supabase-client.js';
 import { describeAuthError } from '../errors.js';
-import { loadTemplates, isNetworkError } from '../data.js';
+import { loadTemplates, releaseLock, isNetworkError } from '../data.js';
 import { addDays, formatLong, parseKey, todayKey } from '../dates.js';
 import { savePendingDrafts } from '../sync.js';
 import { createDayEditor } from './day.js';
@@ -119,6 +119,7 @@ export function renderHome(root, { signal }, user) {
     if (signal.aborted) return;
     window.addEventListener('hashchange', openFromHash, { signal });
     window.addEventListener('online', () => savePendingDrafts(user.id, currentDate), { signal });
+    watchLocks();
     await openFromHash();
     savePendingDrafts(user.id, currentDate);
   }
@@ -138,18 +139,44 @@ export function renderHome(root, { signal }, user) {
     title.textContent = formatLong(date);
     todayButton.disabled = date === todayKey();
 
-    // Save the day being left before opening the next, so the two never race.
+    // Save the day being left, then give up its lock, before opening the next.
     const previous = editor;
     editor = null;
     if (previous) {
-      previous.destroy();
-      await previous.flush();
+      await leaveDay(previous);
       refreshBackupReminder(); // the day just left may now count as edited since the backup
     }
     if (token !== navigation || signal.aborted) return;
 
-    editor = createDayEditor({ userId: user.id, date, ...templateInfo });
+    showEditor(date);
+  }
+
+  // Opens a day's editor. Also used to reopen the same day after a takeover in either direction.
+  function showEditor(date, { takeOver = false, claimFromThisBrowser = true } = {}) {
+    editor?.destroy();
+    editor = createDayEditor({
+      userId: user.id, date, ...templateInfo, takeOver, claimFromThisBrowser,
+      // Another device took over: reopen read-only (it offers any unsaved changes).
+      onLockLost: () => { if (currentDate === date) showEditor(date, { claimFromThisBrowser: false }); },
+      onTakeOver: () => { if (currentDate === date) showEditor(date, { takeOver: true }); },
+    });
     dayArea.replaceChildren(editor.element);
+  }
+
+  async function leaveDay(dayEditor) {
+    dayEditor.destroy();
+    await dayEditor.flush();
+    if (dayEditor.holdsLock()) await releaseLock(dayEditor.date).catch(() => {}); // else it expires in 3 minutes
+  }
+
+  // Realtime: hear at once when another device takes over the open day.
+  function watchLocks() {
+    const channel = db.channel(`day-locks-${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'day_locks' }, (payload) => {
+        editor?.lockChanged(payload.new);
+      })
+      .subscribe();
+    signal.addEventListener('abort', () => { db.removeChannel(channel); });
   }
 
   function openMenu() {
@@ -165,10 +192,15 @@ export function renderHome(root, { signal }, user) {
   async function signOut() {
     closeMenu();
     pageStatus.textContent = 'Signing out…';
-    await editor?.flush(); // anything that can't save stays in this device's draft for next time
+    // Anything that can't save stays in this device's draft for next time.
+    if (editor) await leaveDay(editor);
+    editor = null;
     // 'local' signs out this device only, so the other device stays signed in.
     const { error } = await db.auth.signOut({ scope: 'local' });
-    if (error) pageStatus.textContent = `Couldn't sign out. ${describeAuthError(error)}`;
+    if (error) {
+      pageStatus.textContent = `Couldn't sign out. ${describeAuthError(error)}`;
+      if (currentDate) showEditor(currentDate); // still signed in: reopen the day
+    }
     // On success main.js sees the session end and shows the login page.
   }
 }

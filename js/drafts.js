@@ -46,9 +46,10 @@ export const readConflict = (userId, date) => read(conflictKey(userId, date));
 export const clearConflict = (userId, date) => remove(conflictKey(userId, date));
 
 // Moves the day's draft aside as a conflict, so new edits can't overwrite it.
-export function setDraftAside(userId, date) {
+// reason: 'moved' (editing moved to another device) or 'changed' (the day changed elsewhere).
+export function setDraftAside(userId, date, reason) {
   const draft = readDraft(userId, date);
-  if (draft && write(conflictKey(userId, date), draft)) clearDraft(userId, date);
+  if (draft && write(conflictKey(userId, date), { ...draft, reason })) clearDraft(userId, date);
   return draft;
 }
 
