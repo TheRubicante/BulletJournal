@@ -24,8 +24,8 @@ The journal text is the only mandatory field. Every other field type can be adde
 
 | Field type | Purpose | v1 limit per template | Notes |
 | --- | --- | --- | --- |
-| Habit group | Labelled, coloured set of checkbox habits | 0–5 groups, 1–5 habits each | Groups are not tied to people; labels and count are free |
-| Dropdown | Pick one option, such as mood | 0–4 dropdowns, 1–5 options each | Each option can have a text colour and/or background highlight |
+| Habit group | Labelled, coloured set of checkbox habits | 0–5 groups, 1–10 habits each (raised from 5, Dec 2026) | Groups are not tied to people; labels and count are free |
+| Dropdown | Pick one option, such as mood | 0–4 dropdowns, 1–25 options each (raised from 5, Dec 2026) | Each option can have a text colour and/or background highlight |
 | Number | A count | 0–3 | Whole numbers, 0–99 as in the prototype |
 | Short text | A one-line note, such as special activity of the day | 0–3 | 50 characters max |
 | Journal text | Free-form writing | Always exactly 1, at the bottom | Plain text in v1; no practical length cap (at least tens of thousands of characters) |

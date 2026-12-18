@@ -112,7 +112,7 @@ user_settings
 - **Values outlive fields.** `field_values` is never pruned. "Hidden data" means keys with content that the day's template doesn't show, which is exactly what the warnings count.
 - **Save as new template** copies the field, habit and option IDs. Values carry over between the two templates, but each template's labels, colours and order are its own, so editing the copy leaves days on the original alone.
 - **Why JSON columns** rather than a row per value: one record per day as required, one query per month, and Postgres can still query inside them for v2 analytics.
-- **Limits** (5 groups × 5 habits, 4 dropdowns × 5 options, 3 numbers, 3 short texts, 50 characters, 0–99) are checked in the browser and again in the save functions. They are not built into the table structure, so they are easy to raise later.
+- **Limits** (5 groups × 10 habits, 4 dropdowns × 25 options, raised in Phase 6 by db/005; 3 numbers, 3 short texts, 50 characters, 0–99) are checked in the browser and again in the save functions. They are not built into the table structure, so they are easy to raise later.
 - **Writes go through database functions** (`save_day`, `save_template`, `claim_lock`, `release_lock`, `keep_alive`) so that checks can't be skipped.
 - The view preference (month or week) is stored per device in the browser. `user_settings` holds only what all her devices should agree on, which in v1 is the last backup date.
 
