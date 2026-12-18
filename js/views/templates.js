@@ -5,7 +5,7 @@
 // Rules (docs/requirements.md, Templates):
 // - Exactly one default at all times; it can be edited, never archived or deleted.
 // - A template used by any day can only be archived; an unused one can be deleted.
-import { el } from '../dom.js';
+import { el, setChildren } from '../dom.js';
 import { setTemplateArchived, deleteTemplate, templateDayCounts, isNetworkError } from '../data.js';
 import { sortTemplates, plural, FIELD_TYPE_NAMES } from '../template-rules.js';
 import { createTemplateEditor } from './template-editor.js';
@@ -61,7 +61,7 @@ export function createTemplatesPage({ templates, onTemplateSaved, onTemplateDele
     const all = sortTemplates(templates.values());
     const active = all.filter((t) => !t.archived);
     const archived = all.filter((t) => t.archived);
-    body.replaceChildren(
+    setChildren(body,
       el('div', { class: 'tpl-page-head' },
         el('h2', {}, 'Templates'),
         el('button', { type: 'button', class: 'secondary', onclick: () => onClose?.() }, 'Back to journal')),

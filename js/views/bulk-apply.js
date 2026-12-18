@@ -4,7 +4,7 @@
 // - "Check these days" shows how many days would change and what filled-in values would stop
 //   showing, before anything is saved.
 // - Days open on a device (locked in the last 3 minutes) are skipped and listed.
-import { el } from '../dom.js';
+import { el, setChildren } from '../dom.js';
 import { applyTemplate, loadDaysInRange, isNetworkError } from '../data.js';
 import { addDays, parseKey, todayKey } from '../dates.js';
 import { sortTemplates, unitsHiddenBySwitch, describeUnit, unitVerb, plural } from '../template-rules.js';
@@ -81,7 +81,7 @@ export function openBulkApply({ templates, onApplied }) {
       }
     }
 
-    preview.replaceChildren(
+    setChildren(preview,
       el('p', {}, `${plural(days.length, 'day')} in this range ${days.length === 1 ? 'has' : 'have'} entries. `
         + `${days.length - toChange.length} already use “${template.name}”; `
         + `${plural(toChange.length, 'day')} would switch to it.`),
@@ -113,7 +113,7 @@ export function openBulkApply({ templates, onApplied }) {
       const skipped = result.skipped ?? [];
       const summary = `Switched ${plural(result.changed, 'day')} to “${template.name}”.`
         + (skipped.length ? ` Skipped ${plural(skipped.length, 'day')} open on a device.` : '');
-      preview.replaceChildren(
+      setChildren(preview,
         el('p', {}, summary),
         skipped.length
           ? el('p', {}, `Skipped because they were open on a device: ${skipped.map(formatShortDate).join(', ')}. `
