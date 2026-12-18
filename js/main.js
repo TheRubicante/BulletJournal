@@ -2,6 +2,9 @@ import { el } from './dom.js';
 import { db } from './supabase-client.js';
 import { renderLogin } from './views/login.js';
 import { renderHome } from './views/home.js';
+import { initTheme } from './theme.js';
+
+initTheme();
 
 const app = document.getElementById('app');
 let shownUserId; // undefined until the first auth event; then a user id, or null when signed out

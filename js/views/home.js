@@ -14,6 +14,7 @@ import { openExport } from './export-dialog.js';
 import { loadBackupStatus, describeBackupStatus } from '../backup-status.js';
 import { isPhoneOrTablet } from '../device.js';
 import { createTemplatesPage } from './templates.js';
+import { currentTheme, setTheme } from '../theme.js';
 
 // The URL hash says what is showing, so a reload stays put and Back works:
 //   #2026-12-06        a day
@@ -92,6 +93,8 @@ export function renderHome(root, { signal }, user) {
       : null,
     el('button', { type: 'button', class: 'menu-item', onclick: () => { closeMenu(); openChangePassword(user); } },
       'Change password'),
+    // Light (paper) or dark, chosen per device.
+    themeItem(),
     el('button', { type: 'button', class: 'menu-item', onclick: signOut }, 'Sign out'),
   );
   const menuButton = el('button', {
@@ -367,7 +370,23 @@ export function renderHome(root, { signal }, user) {
     signal.addEventListener('abort', () => { db.removeChannel(channel); });
   }
 
+  function themeLabel() {
+    return currentTheme() === 'dark' ? 'Light theme (paper)' : 'Dark theme';
+  }
+
+  function themeItem() {
+    return el('button', {
+      type: 'button', class: 'menu-item theme-item',
+      onclick: () => {
+        setTheme(currentTheme() === 'dark' ? 'light' : 'dark');
+        closeMenu();
+      },
+    }, themeLabel());
+  }
+
   function openMenu() {
+    // Refreshed each time, in case the device's own light/dark setting changed.
+    menu.querySelector('.theme-item').textContent = themeLabel();
     menu.hidden = false;
     menuButton.setAttribute('aria-expanded', 'true');
   }

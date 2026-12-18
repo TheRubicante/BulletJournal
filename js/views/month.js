@@ -65,12 +65,15 @@ export function createMonthView({ monthStart, templateInfo, onOpenDay }) {
 
     let ticked = 0;
     let total = 0;
-    const full = [];
+    // Whatever order the template uses: habit groups first, one per line; numbers and short
+    // texts beneath them; dropdown choices to the side, as whole words.
+    const habitLines = [];
+    const chips = [];
     const compactChips = [];
     for (const field of template.fields) {
       if (field.type === 'habit_group') {
         const ticks = ticksOf(field, values);
-        full.push(el('span', { class: `mini-group color-${habitColor(field)}`, title: field.label },
+        habitLines.push(el('span', { class: `mini-group color-${habitColor(field)}`, title: field.label },
           field.habits.map((habit) => {
             const on = ticks[habit.id] === true;
             if (on) ticked++;
@@ -80,7 +83,7 @@ export function createMonthView({ monthStart, templateInfo, onOpenDay }) {
       } else if (field.type === 'dropdown') {
         const option = chosenOption(field, values);
         if (option) {
-          full.push(optionChip(option));
+          chips.push(optionChip(option));
           compactChips.push(optionChip(option, 'dot'));
         }
       }
@@ -100,8 +103,10 @@ export function createMonthView({ monthStart, templateInfo, onOpenDay }) {
     },
       el('span', { class: 'cal-head' }, el('span', { class: 'cal-date' }, parseKey(date).getDate())),
       el('span', { class: 'cal-full' },
-        full,
-        texts.map((t) => el('span', { class: 'mini-text', title: `${t.label}: ${t.text}` }, `${t.label}: ${t.text}`))),
+        el('span', { class: 'cal-main' },
+          habitLines,
+          texts.map((t) => el('span', { class: 'mini-text', title: `${t.label}: ${t.text}` }, `${t.label}: ${t.text}`))),
+        chips.length ? el('span', { class: 'cal-side' }, chips) : null),
       el('span', { class: 'cal-compact' },
         total && row ? el('span', { class: 'compact-count' }, `${ticked}/${total}`) : null,
         compactChips),
