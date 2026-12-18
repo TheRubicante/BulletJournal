@@ -50,7 +50,7 @@ Three views share one navigation pattern: month and week for browsing at a glanc
 
 | View | Shows | Editing |
 | --- | --- | --- |
-| Month | Habits and dropdowns at a glance per day (as in the prototype); short texts and counts if space allows; a notes indicator showing whether the journal text is empty or filled | Tap or click a day to open it |
+| Month | Habits and dropdowns at a glance per day (as in the prototype); no numbers or short texts (Jonathan's call, Dec 2026); a notes indicator showing whether the journal text is empty or filled | Tap or click a day to open it |
 | Week | Same as month with more room: habits, dropdowns, short texts, counts, and the same journal mark as the month (no text preview; Jonathan's call, Dec 2026) | Quick ticks and picks allowed; opening the day for writing |
 | Day | Every field of the day's template, the template dropdown, and a large, comfortable journal editor | Full editing, autosave, back to the month or week |
 

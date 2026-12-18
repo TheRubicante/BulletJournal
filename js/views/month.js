@@ -1,13 +1,14 @@
 // The month view: every day of the month, padded to whole weeks (Sunday to Saturday), at a
 // glance. Each day shows its habits as small coloured boxes, its dropdown choices as coloured
-// chips, its numbers and short texts if there is room, and a mark when it has journal text.
+// chips, and a mark when it has journal text. Numbers and short texts are left out (they show
+// in the week and day views).
 // On a narrow screen each day shows a compact summary instead (habits ticked out of total, and
 // dropdown colours). Clicking a day opens it; nothing is edited here.
 import { el, setChildren } from '../dom.js';
 import { loadDays, isNetworkError } from '../data.js';
 import { monthGrid, weekDays, formatWeekday, formatLong, todayKey, parseKey } from '../dates.js';
 import {
-  templateFor, hasJournal, journalMark, habitColor, ticksOf, chosenOption, optionChip, textValues,
+  templateFor, hasJournal, journalMark, habitColor, ticksOf, chosenOption, optionChip,
 } from './calendar-common.js';
 
 export function createMonthView({ monthStart, templateInfo, onOpenDay }) {
@@ -65,8 +66,8 @@ export function createMonthView({ monthStart, templateInfo, onOpenDay }) {
 
     let ticked = 0;
     let total = 0;
-    // Whatever order the template uses: habit groups first, one per line; numbers and short
-    // texts beneath them; dropdown choices to the side, as whole words.
+    // Whatever order the template uses: habit groups first, one per line; dropdown choices to
+    // the side, as whole words.
     const habitLines = [];
     const chips = [];
     const compactChips = [];
@@ -88,7 +89,6 @@ export function createMonthView({ monthStart, templateInfo, onOpenDay }) {
         }
       }
     }
-    const texts = textValues(template, values);
 
     const classes = ['cal-cell'];
     if (date === today) classes.push('today');
@@ -103,9 +103,7 @@ export function createMonthView({ monthStart, templateInfo, onOpenDay }) {
     },
       el('span', { class: 'cal-head' }, el('span', { class: 'cal-date' }, parseKey(date).getDate())),
       el('span', { class: 'cal-full' },
-        el('span', { class: 'cal-main' },
-          habitLines,
-          texts.map((t) => el('span', { class: 'mini-text', title: `${t.label}: ${t.text}` }, `${t.label}: ${t.text}`))),
+        el('span', { class: 'cal-main' }, habitLines),
         chips.length ? el('span', { class: 'cal-side' }, chips) : null),
       el('span', { class: 'cal-compact' },
         total && row ? el('span', { class: 'compact-count' }, `${ticked}/${total}`) : null,
