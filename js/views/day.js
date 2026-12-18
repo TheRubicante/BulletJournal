@@ -83,6 +83,30 @@ export function createDayEditor({
   window.addEventListener('pagehide', () => save(), { signal });
   window.addEventListener('online', () => save(), { signal });
 
+  // iPhone: keep the journal above the on-screen keyboard. While the journal has focus and the
+  // visible area shrinks (the keyboard opened), cap its height to the visible area and bring its
+  // top into view; the textarea then scrolls itself to keep the cursor visible. Only the box's
+  // size changes, never its text.
+  const viewport = window.visualViewport;
+  let fittedToKeyboard = false;
+  function fitJournal() {
+    if (!viewport) return;
+    const keyboardOpen = document.activeElement === journalBox && viewport.height < window.innerHeight - 100;
+    if (keyboardOpen) {
+      journalBox.style.minHeight = '0';
+      journalBox.style.maxHeight = `${Math.max(160, Math.floor(viewport.height) - 24)}px`;
+      if (!fittedToKeyboard) journalBox.scrollIntoView({ block: 'start' });
+      fittedToKeyboard = true;
+    } else if (fittedToKeyboard) {
+      journalBox.style.minHeight = '';
+      journalBox.style.maxHeight = '';
+      fittedToKeyboard = false;
+    }
+  }
+  viewport?.addEventListener('resize', fitJournal, { signal });
+  journalBox.addEventListener('focus', () => setTimeout(fitJournal, 350), { signal });
+  journalBox.addEventListener('blur', fitJournal, { signal });
+
   load();
 
   return {
@@ -94,12 +118,12 @@ export function createDayEditor({
     destroy,
     // True while this tab holds the day's lock (home releases it when leaving the day).
     holdsLock: () => holdsLock && !lost,
-    // Called by home for every Realtime change to day_locks.
     // Called by home when templates change, so the menu lists new, renamed or archived ones.
     // The open day's own template stays as it was loaded (it is sticky while the day is open).
     templatesChanged() {
       if (loaded) fillTemplateMenu();
     },
+    // Called by home for every Realtime change to day_locks.
     lockChanged(lock) {
       if (lock?.date === date && holdsLock && lock.device_id && lock.device_id !== lockHolderId()) lockLost();
     },

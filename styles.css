@@ -663,3 +663,28 @@ h3 { font-size: 1.05rem; margin: 1.5rem 0 0.75rem; }
   line-height: 1.25;
   padding: 0.05rem 0.3rem;
 }
+
+/* Touchscreens: every control at least 44px tall, the comfortable size for a finger. */
+@media (pointer: coarse) {
+  button.small, .tab, .week-day-title { min-height: 44px; }
+  .habit { min-height: 44px; }
+  .habit input { width: 1.5rem; height: 1.5rem; }
+  .week-fields .habit { min-height: 40px; }
+  .week-fields .habit input { width: 1.35rem; height: 1.35rem; }
+  .week-fields select, .template-select { min-height: 44px; }
+  .checkbox-label input, .tpl-color input[type="checkbox"] { width: 1.4rem; height: 1.4rem; }
+  .menu-item { min-height: 48px; }
+}
+
+/* Phones: the day view is the main screen, so the journal gets most of it. */
+@media (max-width: 760px) {
+  .home { padding: 0.75rem 0.75rem 2rem; }
+  .topbar { padding-left: 0.75rem; padding-right: 0.75rem; }
+  .view-tabs { margin-bottom: 0.5rem; }
+  .tab { flex: 1; }
+  .day-nav { gap: 0.35rem; }
+  .day-nav button { min-width: 44px; padding-left: 0.6rem; padding-right: 0.6rem; }
+  .day-title { font-size: 1rem; }
+  .habit-group { flex-basis: 100%; }
+  .journal { min-height: 60vh; }
+}
