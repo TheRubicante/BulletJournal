@@ -73,3 +73,65 @@ export async function releaseLock(date) {
   const { error } = await db.rpc('release_lock', { p_date: date, p_device_id: lockHolderId() });
   if (error) throw error;
 }
+
+// ---------------------------------------------------------------------------
+// Templates (Phase 4). Each write returns the saved row, or throws with a readable message.
+
+// Creates (id null) or edits a template. Returns { status: 'saved', template } or
+// { status: 'conflict' } when it was changed elsewhere since baseUpdatedAt.
+export async function saveTemplate({ id = null, name, shortName, fields, isDefault, baseUpdatedAt = null }) {
+  const { data, error } = await db.rpc('save_template', {
+    p_id: id, p_name: name, p_short_name: shortName, p_fields: fields, p_is_default: isDefault,
+    p_base_updated_at: baseUpdatedAt,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function setTemplateArchived(id, archived) {
+  const { data, error } = await db.rpc('set_template_archived', { p_id: id, p_archived: archived });
+  if (error) throw error;
+  return data.template;
+}
+
+export async function deleteTemplate(id) {
+  const { error } = await db.rpc('delete_template', { p_id: id });
+  if (error) throw error;
+}
+
+// { [templateId]: number of days using it }
+export async function templateDayCounts() {
+  const { data, error } = await db.rpc('template_day_counts');
+  if (error) throw error;
+  return data ?? {};
+}
+
+// { days, units: { [unit]: number of days } } for one template (see js/template-rules.js).
+export async function templateValueCounts(id) {
+  const { data, error } = await db.rpc('template_value_counts', { p_template_id: id });
+  if (error) throw error;
+  return data;
+}
+
+// Bulk apply. Returns { changed, already, skipped: [dates] }.
+export async function applyTemplate({ from, to, templateId }) {
+  const { data, error } = await db.rpc('apply_template', {
+    p_from: from, p_to: to, p_template_id: templateId, p_device_label: deviceLabel(),
+  });
+  if (error) throw error;
+  return data;
+}
+
+// The days with a record from one date to another (inclusive), without their journal text,
+// fetched in pages because the API returns at most 1,000 rows at a time.
+export async function loadDaysInRange(from, to) {
+  const pageSize = 1000;
+  const rows = [];
+  for (let start = 0; ; start += pageSize) {
+    const { data, error } = await db.from('days').select('date, template_id, field_values')
+      .gte('date', from).lte('date', to).order('date').range(start, start + pageSize - 1);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < pageSize) return rows;
+  }
+}
