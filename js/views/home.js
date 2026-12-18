@@ -1,28 +1,84 @@
-import { el } from '../dom.js';
+import { el, setChildren } from '../dom.js';
 import { db } from '../supabase-client.js';
 import { describeAuthError } from '../errors.js';
 import { loadTemplates, releaseLock, isNetworkError } from '../data.js';
-import { addDays, formatLong, parseKey, todayKey } from '../dates.js';
+import {
+  addDays, addMonths, formatLong, formatMonth, formatWeekRange, parseKey, startOfMonth, startOfWeek, todayKey,
+} from '../dates.js';
 import { savePendingDrafts } from '../sync.js';
 import { createDayEditor } from './day.js';
+import { createMonthView } from './month.js';
+import { createWeekView } from './week.js';
 import { openChangePassword } from './change-password.js';
 import { openExport } from './export-dialog.js';
 import { loadBackupStatus, describeBackupStatus } from '../backup-status.js';
 import { isPhoneOrTablet } from '../device.js';
 import { createTemplatesPage } from './templates.js';
 
+// The URL hash says what is showing, so a reload stays put and Back works:
+//   #2026-12-06        a day
+//   #week/2026-12-06   the week (Sunday to Saturday) starting on that Sunday
+//   #month/2026-12     a month
+//   #templates         the Templates page
+// With no hash, the view last picked on this device (Month, Week or Day) opens at today.
 const TEMPLATES_ROUTE = 'templates';
+const VIEW_KEY = 'bulletjournal.view';
+const VIEWS = ['month', 'week', 'day'];
+const VIEW_NAMES = { month: 'Month', week: 'Week', day: 'Day' };
 
-// The signed-in page: top bar with the settings menu, day navigation, and the day editor or
-// the Templates page. The open day is in the URL hash (#2026-12-06), so a reload stays on it;
-// #templates shows the Templates page.
+function parseRoute(hash) {
+  if (hash === TEMPLATES_ROUTE) return { view: TEMPLATES_ROUTE };
+  if (parseKey(hash)) return { view: 'day', date: hash };
+  const week = /^week\/(\d{4}-\d{2}-\d{2})$/.exec(hash);
+  if (week && parseKey(week[1])) return { view: 'week', date: startOfWeek(week[1]) };
+  const month = /^month\/(\d{4}-\d{2})$/.exec(hash);
+  if (month && parseKey(`${month[1]}-01`)) return { view: 'month', date: `${month[1]}-01` };
+  return null;
+}
+
+function routeHash({ view, date }) {
+  switch (view) {
+    case 'week': return `week/${startOfWeek(date)}`;
+    case 'month': return `month/${date.slice(0, 7)}`;
+    case 'day': return date;
+    default: return TEMPLATES_ROUTE;
+  }
+}
+
+function rememberedView() {
+  try {
+    const view = localStorage.getItem(VIEW_KEY);
+    return VIEWS.includes(view) ? view : 'day';
+  } catch {
+    return 'day';
+  }
+}
+
+function rememberView(view) {
+  try { localStorage.setItem(VIEW_KEY, view); } catch { /* storage blocked: not remembered */ }
+}
+
+// True when a date falls in the period a route shows.
+function routeContains(route, date) {
+  if (route.view === 'day') return route.date === date;
+  if (route.view === 'week') return date >= route.date && date <= addDays(route.date, 6);
+  if (route.view === 'month') return startOfMonth(date) === route.date;
+  return false;
+}
+
+// The signed-in page: top bar with the settings menu, the view navigation, and the month, week
+// or day view, or the Templates page.
 export function renderHome(root, { signal }, user) {
   let templateInfo = null; // { templates: Map of every template, defaultTemplateId }
-  let currentDate = null;
-  let lastDate = null;     // the day to go back to from the Templates page
-  let editor = null;
+  let route = null;        // what is showing: { view, date }
+  let currentHash = null;
+  let lastHash = null;     // the last month, week or day shown, to go back to from Templates
+  let focusDate = todayKey(); // the day the Month/Week/Day tabs move to
+  let currentDate = null;  // the open day, in the day view
+  let editor = null;       // the day editor
+  let calendar = null;     // the month or week view
   let templatesPage = null;
-  let navigation = 0; // guards against overlapping day switches
+  let navigation = 0;      // guards against overlapping switches
 
   // Top bar and settings menu
 
@@ -49,19 +105,24 @@ export function renderHome(root, { signal }, user) {
     ? el('button', { type: 'button', class: 'backup-reminder', hidden: true, onclick: showExport })
     : el('span', { class: 'backup-reminder', hidden: true });
 
-  // Day navigation
+  // View navigation: Month / Week / Day tabs, previous and next, Today.
 
+  const tabs = Object.fromEntries(VIEWS.map((view) => [view, el('button', {
+    type: 'button', class: 'tab', 'aria-pressed': 'false',
+    onclick: () => { rememberView(view); go(routeHash({ view, date: focusDate })); },
+  }, VIEW_NAMES[view])]));
   const title = el('h2', { class: 'day-title' });
-  const todayButton = el('button', { type: 'button', class: 'secondary', onclick: () => go(todayKey()) }, 'Today');
-  const nav = el('nav', { class: 'day-nav', 'aria-label': 'Days' },
-    el('button', { type: 'button', class: 'secondary', 'aria-label': 'Previous day', onclick: () => go(addDays(currentDate, -1)) },
-      '‹'),
-    title,
-    el('button', { type: 'button', class: 'secondary', 'aria-label': 'Next day', onclick: () => go(addDays(currentDate, 1)) },
-      '›'),
-    todayButton,
+  const previousButton = el('button', { type: 'button', class: 'secondary', onclick: () => step(-1) }, '‹');
+  const nextButton = el('button', { type: 'button', class: 'secondary', onclick: () => step(1) }, '›');
+  const todayButton = el('button', {
+    type: 'button', class: 'secondary', onclick: () => go(routeHash({ view: route.view, date: todayKey() })),
+  }, 'Today');
+  const nav = el('nav', { class: 'view-nav', 'aria-label': 'Journal' },
+    el('div', { class: 'view-tabs', role: 'group', 'aria-label': 'View' }, VIEWS.map((view) => tabs[view])),
+    el('div', { class: 'day-nav' }, previousButton, title, nextButton, todayButton),
   );
   const dayArea = el('div', { class: 'day-area' }, el('p', { class: 'muted' }, 'Loading…'));
+  const main = el('main', { class: 'home' }, pageStatus, nav, dayArea);
 
   root.append(
     el('header', { class: 'topbar' },
@@ -70,7 +131,7 @@ export function renderHome(root, { signal }, user) {
         el('div', { class: 'menu-wrap' }, menuButton, menu),
         backupReminder),
     ),
-    el('main', { class: 'home' }, pageStatus, nav, dayArea),
+    main,
   );
 
   document.addEventListener('pointerdown', (event) => {
@@ -82,12 +143,14 @@ export function renderHome(root, { signal }, user) {
   signal.addEventListener('abort', () => {
     editor?.destroy();
     editor?.flush();
+    calendar?.destroy();
     templatesPage?.destroy();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     refreshBackupReminder();
     refreshTemplates(); // Realtime may have missed changes while the device slept
+    calendar?.refresh();
   }, { signal });
 
   start();
@@ -115,12 +178,12 @@ export function renderHome(root, { signal }, user) {
   }
 
   async function start() {
-    dayArea.replaceChildren(el('p', { class: 'muted' }, 'Loading…'));
+    setChildren(dayArea, el('p', { class: 'muted' }, 'Loading…'));
     try {
       templateInfo = await loadTemplates();
     } catch (error) {
       if (signal.aborted) return;
-      dayArea.replaceChildren(
+      setChildren(dayArea,
         el('p', { class: 'form-message' },
           isNetworkError(error) ? "Can't load the journal: no connection." : `Can't load the journal: ${error.message}`),
         el('button', { type: 'button', class: 'secondary', onclick: start }, 'Try again'),
@@ -130,69 +193,109 @@ export function renderHome(root, { signal }, user) {
     if (signal.aborted) return;
     window.addEventListener('hashchange', openFromHash, { signal });
     window.addEventListener('online', () => savePendingDrafts(user.id, currentDate), { signal });
-    watchLocks();
+    watchRealtime();
     await openFromHash();
     savePendingDrafts(user.id, currentDate);
   }
 
-  function go(date) {
-    location.hash = date; // hashchange opens it, and Back returns to the previous day
+  function go(hash) {
+    location.hash = hash; // hashchange opens it, and Back returns to the previous view
+  }
+
+  function openDay(date) {
+    go(routeHash({ view: 'day', date }));
+  }
+
+  function step(direction) {
+    const { view, date } = route;
+    if (view === 'day') go(routeHash({ view, date: addDays(date, direction) }));
+    else if (view === 'week') go(routeHash({ view, date: addDays(date, 7 * direction) }));
+    else if (view === 'month') go(routeHash({ view, date: addMonths(date, direction) }));
   }
 
   async function openFromHash() {
-    const fromHash = location.hash.slice(1);
-    if (fromHash === TEMPLATES_ROUTE) return openTemplatesPage();
-    if (templatesPage) {
+    const hash = location.hash.slice(1);
+    const next = parseRoute(hash) ?? { view: rememberedView(), date: todayKey() };
+    const canonical = routeHash(next);
+    if (canonical !== hash) history.replaceState(null, '', `#${canonical}`);
+    if (canonical === currentHash) return;
+
+    // Leaving the Templates page with unsaved edits: ask first.
+    if (templatesPage && next.view !== TEMPLATES_ROUTE) {
       if (templatesPage.hasUnsavedChanges() && !window.confirm('Leave without saving the changes to this template?')) {
-        history.replaceState(null, '', `#${TEMPLATES_ROUTE}`);
+        history.replaceState(null, '', `#${currentHash}`);
         return;
       }
       templatesPage.destroy();
       templatesPage = null;
-      nav.hidden = false;
     }
 
-    const date = parseKey(fromHash) ? fromHash : todayKey();
-    if (date !== fromHash) history.replaceState(null, '', `#${date}`);
-    if (date === currentDate) return;
-
     const token = ++navigation;
-    currentDate = date;
-    lastDate = date;
-    title.textContent = formatLong(date);
-    todayButton.disabled = date === todayKey();
+    route = next;
+    currentHash = canonical;
+    currentDate = next.view === 'day' ? next.date : null;
+    if (next.view !== TEMPLATES_ROUTE) {
+      lastHash = canonical;
+      // The tabs keep the same day in view where they can.
+      if (next.view === 'day') focusDate = next.date;
+      else if (!routeContains(next, focusDate)) focusDate = routeContains(next, todayKey()) ? todayKey() : next.date;
+    }
+    updateNav();
 
-    // Save the day being left, then give up its lock, before opening the next.
+    // Save the day being left and give up its lock before showing anything else.
+    calendar?.destroy();
+    calendar = null;
     const previous = editor;
     editor = null;
+    if (next.view !== 'day') setChildren(dayArea, el('p', { class: 'muted' }, 'Loading…'));
     if (previous) {
       await leaveDay(previous);
       refreshBackupReminder(); // the day just left may now count as edited since the backup
     }
     if (token !== navigation || signal.aborted) return;
 
-    showEditor(date);
+    if (next.view === 'day') showEditor(next.date);
+    else if (next.view === TEMPLATES_ROUTE) showTemplatesPage();
+    else showCalendar();
   }
 
-  // The Templates page is its own workflow: save and leave the open day (releasing its lock, so
-  // bulk apply can change it) before showing it.
-  async function openTemplatesPage() {
-    if (templatesPage) return;
-    const token = ++navigation;
-    currentDate = null;
-    nav.hidden = true;
-    const previous = editor;
-    editor = null;
-    dayArea.replaceChildren(el('p', { class: 'muted' }, 'Loading…'));
-    if (previous) await leaveDay(previous);
-    if (token !== navigation || signal.aborted) return;
+  function updateNav() {
+    const { view, date } = route;
+    nav.hidden = view === TEMPLATES_ROUTE;
+    main.classList.toggle('wide', view === 'week' || view === 'month');
+    if (view === TEMPLATES_ROUTE) return;
+    for (const v of VIEWS) tabs[v].setAttribute('aria-pressed', String(v === view));
+    title.textContent = view === 'day' ? formatLong(date) : view === 'week' ? formatWeekRange(date) : formatMonth(date);
+    const unit = view === 'day' ? 'day' : view;
+    previousButton.setAttribute('aria-label', `Previous ${unit}`);
+    nextButton.setAttribute('aria-label', `Next ${unit}`);
+    todayButton.disabled = routeContains(route, todayKey());
+  }
+
+  function showCalendar() {
+    const create = route.view === 'month' ? createMonthView : createWeekView;
+    calendar = create({
+      monthStart: route.date, weekStart: route.date, userId: user.id, templateInfo, onOpenDay: openDay,
+    });
+    setChildren(dayArea, calendar.element);
+  }
+
+  // The Templates page is its own workflow. The open day was saved and its lock released above,
+  // so bulk apply can change it.
+  function showTemplatesPage() {
     templatesPage = createTemplatesPage({
       templates: templateInfo.templates,
       onTemplateSaved: upsertTemplate,
       onTemplateDeleted: (id) => { templateInfo.templates.delete(id); },
-      onClose: () => go(lastDate ?? todayKey()),
+      onClose: () => go(lastHash ?? routeHash({ view: rememberedView(), date: todayKey() })),
     });
-    dayArea.replaceChildren(templatesPage.element);
+    setChildren(dayArea, templatesPage.element);
+  }
+
+  function templatesChanged() {
+    editor?.templatesChanged();
+    calendar?.templatesChanged();
+    templatesPage?.templatesChanged();
   }
 
   // Keeps the shared Map of templates current, from saves on this device, Realtime and reloads.
@@ -208,8 +311,7 @@ export function renderHome(root, { signal }, user) {
         if (other.id !== row.id && other.is_default) templates.set(other.id, { ...other, is_default: false });
       }
     }
-    editor?.templatesChanged();
-    templatesPage?.templatesChanged();
+    templatesChanged();
   }
 
   async function refreshTemplates() {
@@ -221,8 +323,7 @@ export function renderHome(root, { signal }, user) {
         if (!fresh.templates.has(id)) templateInfo.templates.delete(id);
       }
       templateInfo.defaultTemplateId = fresh.defaultTemplateId;
-      editor?.templatesChanged();
-      templatesPage?.templatesChanged();
+      templatesChanged();
     } catch {
       // Offline: keep what we have.
     }
@@ -237,7 +338,7 @@ export function renderHome(root, { signal }, user) {
       onLockLost: () => { if (currentDate === date) showEditor(date, { claimFromThisBrowser: false }); },
       onTakeOver: () => { if (currentDate === date) showEditor(date, { takeOver: true }); },
     });
-    dayArea.replaceChildren(editor.element);
+    setChildren(dayArea, editor.element);
   }
 
   async function leaveDay(dayEditor) {
@@ -246,18 +347,18 @@ export function renderHome(root, { signal }, user) {
     if (dayEditor.holdsLock()) await releaseLock(dayEditor.date).catch(() => {}); // else it expires in 3 minutes
   }
 
-  // Realtime: hear at once when another device takes over the open day, and when a template
-  // is changed on the other device.
-  function watchLocks() {
-    const channel = db.channel(`day-locks-${user.id}`)
+  // Realtime: hear at once when another device takes over the open day or opens a day shown
+  // in the week view, and when a template is changed on the other device.
+  function watchRealtime() {
+    const channel = db.channel(`journal-${user.id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'day_locks' }, (payload) => {
         editor?.lockChanged(payload.new);
+        calendar?.locksChanged(payload);
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'templates' }, (payload) => {
         if (payload.eventType === 'DELETE') {
           templateInfo.templates.delete(payload.old?.id);
-          templatesPage?.templatesChanged();
-          editor?.templatesChanged();
+          templatesChanged();
         } else if (payload.new?.id) {
           upsertTemplate(payload.new);
         }

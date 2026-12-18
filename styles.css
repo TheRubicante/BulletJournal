@@ -451,3 +451,140 @@ h3 { font-size: 1.05rem; margin: 1.5rem 0 0.75rem; }
 .tpl-add { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 1rem 0; }
 .tpl-warnings { margin: 0 0 1rem; padding-left: 1.25rem; }
 .bulk-preview p { margin: 0 0 0.75rem; }
+
+/* View navigation: Month / Week / Day */
+
+.home.wide { max-width: 84rem; }
+.view-tabs { display: flex; justify-content: center; gap: 0; margin-bottom: 0.75rem; }
+.tab {
+  min-height: 38px;
+  padding: 0.3rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+}
+.tab:first-child { border-radius: 8px 0 0 8px; }
+.tab:last-child { border-radius: 0 8px 8px 0; }
+.tab + .tab { border-left: 0; }
+.tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+/* Month and week grids */
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.35rem; }
+.cal-weekdays { margin-bottom: 0.35rem; }
+.cal-weekday { text-align: center; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+
+.cal-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  min-height: 6.5rem;
+  padding: 0.35rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  font-size: 0.8rem;
+  overflow: hidden;
+}
+.cal-cell:hover { border-color: var(--accent); }
+.cal-cell.other-month { background: transparent; opacity: 0.55; }
+.cal-cell.today, .week-day.today { border: 2px solid var(--accent); }
+.cal-head { display: flex; justify-content: space-between; align-items: center; }
+.cal-date { font-weight: 700; font-size: 0.9rem; }
+.journal-mark { color: var(--accent); font-size: 0.9rem; }
+.cal-full { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
+.cal-compact { display: none; }
+
+.mini-group {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 4px;
+  background: var(--group-bg, #f1f1f2);
+}
+.mini-box { width: 0.6rem; height: 0.6rem; border: 1.5px solid var(--group); border-radius: 2px; background: #fff; }
+.mini-box.on { background: var(--group); }
+
+.chip {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip.dot { width: 0.7rem; height: 0.7rem; padding: 0; font-size: 0; }
+.mini-text { display: block; width: 100%; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Week */
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.week-day.locked { background: #f6f4ef; }
+.week-day-head { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; }
+.week-day-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.week-day-title:hover { text-decoration: underline; }
+.week-day-name { font-size: 0.85rem; color: var(--muted); }
+.week-day-date { font-size: 1.1rem; font-weight: 700; }
+.lock-mark { font-size: 0.9rem; }
+
+.week-fields { display: flex; flex-direction: column; gap: 0.4rem; }
+.week-fields .habit-group { flex: none; padding: 0.25rem 0.4rem 0.4rem; }
+.week-fields .habit-group legend { font-size: 0.8rem; }
+.week-fields .habit { min-height: 28px; gap: 0.4rem; font-size: 0.85rem; }
+.week-fields .habit input { width: 1.1rem; height: 1.1rem; }
+.week-fields .field { flex: none; font-size: 0.85rem; }
+.week-fields .field-label { font-size: 0.8rem; }
+.week-fields select { padding: 0.3rem 0.4rem; font-size: 0.9rem; }
+
+.week-texts { display: grid; grid-template-columns: auto 1fr; gap: 0 0.4rem; margin: 0; font-size: 0.8rem; }
+.week-texts dt { color: var(--muted); }
+.week-texts dd { margin: 0; overflow-wrap: anywhere; }
+
+.week-journal {
+  margin: 0;
+  font-size: 0.85rem;
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.week-note { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.week-note.error { color: var(--danger); font-weight: 600; }
+.week-open { align-self: flex-start; margin-top: auto; }
+
+/* Narrow screens: compact month summary, week as a list. Phase 6 refines the phone layout. */
+
+@media (max-width: 760px) {
+  .cal-cell { min-height: 3.6rem; padding: 0.25rem; gap: 0.15rem; }
+  .cal-full { display: none; }
+  .cal-compact { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+  .compact-count { font-size: 0.7rem; color: var(--muted); }
+  .cal-week { grid-template-columns: 1fr; }
+}
