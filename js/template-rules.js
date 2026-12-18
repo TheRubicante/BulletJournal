@@ -14,7 +14,7 @@
 export const LIMITS = {
   habit_group: 5,
   dropdown: 4,
-  number: 3,
+  number: 20,
   short_text: 3,
   habits: 10,
   options: 25,
