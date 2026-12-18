@@ -367,3 +367,87 @@ select {
 .fields-wrap { margin: 0; padding: 0; border: 0; min-width: 0; }
 .fields-wrap:disabled .habit { cursor: default; }
 .journal[readonly] { background: #f6f4ef; }
+
+/* Template menu in the day view */
+
+.template-row { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 0.75rem; font-weight: 400; }
+.template-row .field-label { flex: none; font-size: 0.85rem; color: var(--muted); }
+.template-select { width: auto; max-width: 16rem; margin: 0; padding: 0.35rem 0.6rem; font-size: 1rem; }
+
+/* Templates page and template editor */
+
+h3 { font-size: 1.05rem; margin: 1.5rem 0 0.75rem; }
+.actions.start { justify-content: flex-start; }
+.danger { color: var(--danger); }
+.dialog.wide { width: min(34rem, calc(100vw - 2rem)); }
+
+.tpl-page-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.tpl-page-head h2 { margin: 0; }
+.tpl-list { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; }
+
+.tpl-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+}
+.tpl-card-title { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.tpl-card-meta { margin: 0.25rem 0 0.5rem; font-size: 0.9rem; }
+
+.badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.badge.muted-badge { background: var(--line); color: var(--ink); }
+
+.tpl-names { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.tpl-names label { flex: 1 1 14rem; }
+
+.checkbox-label { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; }
+.checkbox-label input { width: 1.2rem; height: 1.2rem; margin: 0; flex: none; }
+.tpl-hint { margin: 0 0 1rem; font-size: 0.85rem; }
+
+.tpl-fields { display: flex; flex-direction: column; gap: 0.75rem; }
+
+.tpl-field {
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.tpl-field[class*="color-"] { border: 2px solid var(--group); background: var(--group-bg); }
+.tpl-journal { border-style: dashed; background: transparent; }
+.tpl-field-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.tpl-buttons { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.tpl-buttons button { min-width: 36px; }
+
+.tpl-inline { margin: 0.5rem 0 0; font-weight: 400; }
+.tpl-inline input, .tpl-inline select { margin-top: 0.2rem; }
+
+.tpl-items { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.75rem; }
+.tpl-items > button { align-self: flex-start; }
+.tpl-item { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.tpl-item > input { flex: 1 1 10rem; width: auto; margin: 0; padding: 0.45rem 0.6rem; }
+
+.tpl-colors { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.tpl-color { display: flex; align-items: center; gap: 0.3rem; margin: 0; font-weight: 400; font-size: 0.85rem; }
+.tpl-color input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin: 0; }
+.tpl-color input[type="color"] { width: 2.2rem; height: 1.8rem; margin: 0; padding: 0.1rem; }
+.option-preview {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 0.9rem;
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tpl-add { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 1rem 0; }
+.tpl-warnings { margin: 0 0 1rem; padding-left: 1.25rem; }
+.bulk-preview p { margin: 0 0 0.75rem; }

@@ -22,6 +22,7 @@ import { readDraft, writeDraft, clearDraft, readConflict, clearConflict, setDraf
 import { sameTime } from '../dates.js';
 import { isThisBrowser, lockHolderId } from '../device.js';
 import { renderFields } from './fields.js';
+import { sortTemplates, unitsHiddenBySwitch, describeUnit } from '../template-rules.js';
 
 const AUTOSAVE_DELAY = 2000;
 const RETRY_DELAY = 10000;
@@ -55,10 +56,13 @@ export function createDayEditor({
   const saveNowButton = el('button', { type: 'button', class: 'secondary small', disabled: true, onclick: () => save() },
     'Save now');
   const notices = el('div', { class: 'notices' });
-  const templateName = el('p', { class: 'template-name muted' });
+  // The day's template. Switching warns first if it would hide filled-in values.
+  const templateSelect = el('select', { class: 'template-select', onchange: switchTemplate });
+  const templateRow = el('label', { class: 'template-row' },
+    el('span', { class: 'field-label' }, 'Template'), templateSelect);
   const fieldsArea = el('div', { class: 'fields' });
   // A disabled fieldset disables every control inside it in one go.
-  const fieldsWrap = el('fieldset', { class: 'fields-wrap', disabled: true }, fieldsArea);
+  const fieldsWrap = el('fieldset', { class: 'fields-wrap', disabled: true }, templateRow, fieldsArea);
   const journalBox = el('textarea', {
     class: 'journal', placeholder: 'Write here…', readonly: true, spellcheck: 'true', autocapitalize: 'sentences',
     oninput: () => { journal = journalBox.value; changed(); },
@@ -67,7 +71,6 @@ export function createDayEditor({
   const element = el('section', { class: 'day' },
     el('div', { class: 'save-bar' }, statusText, saveNowButton),
     notices,
-    templateName,
     fieldsWrap,
     el('label', { class: 'journal-label' }, el('span', { class: 'field-label' }, 'Journal'), journalBox),
   );
@@ -92,6 +95,11 @@ export function createDayEditor({
     // True while this tab holds the day's lock (home releases it when leaving the day).
     holdsLock: () => holdsLock && !lost,
     // Called by home for every Realtime change to day_locks.
+    // Called by home when templates change, so the menu lists new, renamed or archived ones.
+    // The open day's own template stays as it was loaded (it is sticky while the day is open).
+    templatesChanged() {
+      if (loaded) fillTemplateMenu();
+    },
     lockChanged(lock) {
       if (lock?.date === date && holdsLock && lock.device_id && lock.device_id !== lockHolderId()) lockLost();
     },
@@ -227,12 +235,40 @@ export function createDayEditor({
   }
 
   function renderFieldsArea() {
-    templateName.textContent = `Template: ${template.name}`;
+    fillTemplateMenu();
     fieldsArea.replaceChildren(...renderFields(template, values, (fieldId, value) => {
       if (value === undefined) delete values[fieldId];
       else values[fieldId] = value;
       changed();
     }).filter(Boolean));
+  }
+
+  // Lists templates by short name: every one that isn't archived, plus this day's own template
+  // even if it is archived.
+  function fillTemplateMenu() {
+    const choices = sortTemplates(templates.values()).filter((t) => !t.archived || t.id === template.id);
+    if (!choices.some((t) => t.id === template.id)) choices.unshift(template); // e.g. deleted meanwhile
+    templateSelect.replaceChildren(...choices.map((t) => el('option', { value: t.id, selected: t.id === template.id },
+      t.archived ? `${t.short_name} (archived)` : t.short_name)));
+  }
+
+  function switchTemplate() {
+    const next = templates.get(templateSelect.value);
+    if (!next || next.id === template.id) return;
+    const hidden = unitsHiddenBySwitch(values, template, next);
+    if (hidden.length) {
+      const what = [...new Set(hidden.map((unit) => describeUnit(template, unit)))].join(', ');
+      const ok = window.confirm(`Switching to “${next.name}” would stop showing what this day has in: ${what}.\n\n`
+        + 'The values are kept, and come back if you switch back. Switch anyway?');
+      if (!ok) {
+        templateSelect.value = template.id;
+        return;
+      }
+    }
+    template = next;
+    renderFieldsArea();
+    // A day with no entries keeps the choice on this page only, and saves it with its first entry.
+    if (serverUpdatedAt || Object.keys(values).length || /\S/.test(journal)) changed();
   }
 
   function changed() {
