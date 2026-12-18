@@ -35,7 +35,7 @@ Because ES modules and Supabase Auth need http, local testing uses a static serv
 
 Free-tier facts, checked Dec 6, 2026 (re-check at Phase 1):
 
-- **Pausing:** a free project pauses after 1 week with no activity. It isn't deleted, but must be restored by hand from the dashboard. A GitHub Actions cron calls a tiny `keep_alive()` database function twice a week to prevent this.
+- **Pausing:** a free project pauses after 1 week with no activity. It isn't deleted, but must be restored by hand from the dashboard. A GitHub Actions cron calls a tiny `keep_alive()` database function every 6 hours to prevent this. (Twice a week proved too little: Supabase wants a few requests a day.)
 - **The cron's own caveat:** GitHub disables scheduled workflows in a public repo after 60 days with no repo activity. Commits count; using the app does not. GitHub emails a warning first, and re-enabling is one click in the Actions tab. During long quiet stretches, make a commit every month or so, or re-enable it when warned.
 - **Size:** 2 active projects and a 500 MB database. Ten years of daily journaling is a few tens of MB.
 - **Backups:** the Free plan appears to give no downloadable backups (to confirm at Phase 1). The JSON export is therefore built in Phase 2, not left to the end.

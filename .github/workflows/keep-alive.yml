@@ -1,5 +1,6 @@
-# Free Supabase projects pause after a week with little activity.
-# This calls the keep_alive() database function (db/001_keep_alive.sql) twice a week.
+# Free Supabase projects pause after a week with little activity, and Supabase says it takes
+# "a few requests to the database each day" to count as active. Twice a week was not enough
+# (the project paused in Dec 2026), so this calls keep_alive() (db/001_keep_alive.sql) every 6 hours.
 #
 # - GitHub only runs scheduled workflows from the default branch (main).
 # - GitHub turns scheduled workflows off after 60 days with no commits to the repo.
@@ -11,7 +12,7 @@ name: Keep Supabase awake
 
 on:
   schedule:
-    - cron: '17 14 * * 1,4' # Mondays and Thursdays, 14:17 UTC
+    - cron: '17 */6 * * *' # 00:17, 06:17, 12:17 and 18:17 UTC; GitHub often runs it late
   workflow_dispatch:
 
 permissions: {}
