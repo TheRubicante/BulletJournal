@@ -1,22 +1,39 @@
-// The editor for one day. Home creates a new one each time a different day is opened.
+// The editor for one day. Home creates a new one each time a day is opened, and again when
+// this device takes over editing or loses the lock.
 //
-// Rules (docs/build-plan.md section 5):
+// Saving (docs/build-plan.md section 5):
 // - Every change goes to a local draft at once; the draft is cleared only when the server confirms.
 // - Autosave 2 s after the last change, and at once on Save now, leaving the day, or hiding the page.
 // - The template is sticky: chosen when the day opens and sent with every save, even if the
 //   day is momentarily empty (the server then deletes the row, and the next edit recreates it).
 // - The journal textarea is filled once when the day loads and never re-created or re-filled
 //   after that, except when she explicitly chooses "Use them instead" on unsaved changes.
+//
+// The editing lock (section 4):
+// - Opening the day claims this tab's lock. A live lock held by another device opens the day
+//   read-only with "Take over editing"; one held by another tab of this browser is taken over.
+// - A heartbeat every 30 s keeps the lock while the page is visible. On returning to the page,
+//   editing pauses until the lock is confirmed. Hiding the page saves but keeps the lock.
+// - Losing the lock (Realtime notice, heartbeat, or a refused save) sets unsaved changes aside
+//   as "unsaved changes when editing moved", and home reopens the day read-only.
 import { el } from '../dom.js';
-import { loadDay, loadTemplate, saveDay, isNetworkError } from '../data.js';
+import { loadDay, loadTemplate, saveDay, claimLock, isNetworkError } from '../data.js';
 import { readDraft, writeDraft, clearDraft, readConflict, clearConflict, setDraftAside } from '../drafts.js';
 import { sameTime } from '../dates.js';
+import { isThisBrowser, lockHolderId } from '../device.js';
 import { renderFields } from './fields.js';
 
 const AUTOSAVE_DELAY = 2000;
 const RETRY_DELAY = 10000;
+const HEARTBEAT_INTERVAL = 30000;
 
-export function createDayEditor({ userId, date, templates, defaultTemplateId }) {
+// takeOver: claim the lock even from another device (the Take over editing button).
+// claimFromThisBrowser: silently take a lock held by another tab of this browser. True when a day
+//   is opened; false when it reopens after losing the lock, or two tabs would take it back and
+//   forth forever.
+export function createDayEditor({
+  userId, date, templates, defaultTemplateId, takeOver = false, claimFromThisBrowser = true, onLockLost, onTakeOver,
+}) {
   let template = null;
   let values = {};
   let journal = '';
@@ -26,7 +43,11 @@ export function createDayEditor({ userId, date, templates, defaultTemplateId }) 
   let saving = null;          // the save in flight, if any
   let autosaveTimer = null;
   let retryTimer = null;
+  let heartbeatTimer = null;
   let loaded = false;
+  let readOnly = false;       // another device holds the lock
+  let holdsLock = false;
+  let lost = false;
   let destroyed = false;
   const listeners = new AbortController();
 
@@ -36,8 +57,10 @@ export function createDayEditor({ userId, date, templates, defaultTemplateId }) 
   const notices = el('div', { class: 'notices' });
   const templateName = el('p', { class: 'template-name muted' });
   const fieldsArea = el('div', { class: 'fields' });
+  // A disabled fieldset disables every control inside it in one go.
+  const fieldsWrap = el('fieldset', { class: 'fields-wrap', disabled: true }, fieldsArea);
   const journalBox = el('textarea', {
-    class: 'journal', placeholder: 'Write here…', disabled: true, spellcheck: 'true', autocapitalize: 'sentences',
+    class: 'journal', placeholder: 'Write here…', readonly: true, spellcheck: 'true', autocapitalize: 'sentences',
     oninput: () => { journal = journalBox.value; changed(); },
   });
 
@@ -45,13 +68,14 @@ export function createDayEditor({ userId, date, templates, defaultTemplateId }) 
     el('div', { class: 'save-bar' }, statusText, saveNowButton),
     notices,
     templateName,
-    fieldsArea,
+    fieldsWrap,
     el('label', { class: 'journal-label' }, el('span', { class: 'field-label' }, 'Journal'), journalBox),
   );
 
   const { signal } = listeners;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') save();
+    else recheckLock();
   }, { signal });
   window.addEventListener('pagehide', () => save(), { signal });
   window.addEventListener('online', () => save(), { signal });
@@ -60,28 +84,49 @@ export function createDayEditor({ userId, date, templates, defaultTemplateId }) 
 
   return {
     element,
+    date,
     // Saves now if anything is unsaved. Resolves when that attempt ends, whether or not it worked.
     flush: () => save(),
     // Stops timers and listeners. Anything unsaved stays in the local draft.
-    destroy() {
-      destroyed = true;
-      listeners.abort();
-      clearTimeout(autosaveTimer);
-      clearTimeout(retryTimer);
+    destroy,
+    // True while this tab holds the day's lock (home releases it when leaving the day).
+    holdsLock: () => holdsLock && !lost,
+    // Called by home for every Realtime change to day_locks.
+    lockChanged(lock) {
+      if (lock?.date === date && holdsLock && lock.device_id && lock.device_id !== lockHolderId()) lockLost();
     },
   };
+
+  function destroy() {
+    destroyed = true;
+    listeners.abort();
+    clearTimeout(autosaveTimer);
+    clearTimeout(retryTimer);
+    clearInterval(heartbeatTimer);
+  }
 
   async function load() {
     setStatus('Loading…');
     try {
+      // 1. The lock.
+      let claim = await claimLock(date, { force: takeOver });
+      if (claim?.status === 'held' && claimFromThisBrowser && isThisBrowser(claim.device_id)) {
+        claim = await claimLock(date, { force: true }); // another tab, or this app before iOS closed it
+      }
+      if (destroyed) return;
+      readOnly = claim?.status !== 'claimed';
+      holdsLock = !readOnly;
+
+      // 2. The day.
       const row = await loadDay(date);
       if (destroyed) return;
       serverUpdatedAt = row?.updated_at ?? null;
 
-      // A draft written against an older version of the day is set aside, never applied silently.
+      // A draft is applied only if it was written against the version now on the server and
+      // this device may edit. Otherwise it is set aside and offered, never applied silently.
       let draft = readDraft(userId, date);
-      if (draft && !sameTime(draft.baseUpdatedAt, serverUpdatedAt)) {
-        setDraftAside(userId, date);
+      if (draft && (readOnly || !sameTime(draft.baseUpdatedAt, serverUpdatedAt))) {
+        setDraftAside(userId, date, readOnly ? 'moved' : 'changed');
         draft = null;
       }
 
@@ -92,16 +137,24 @@ export function createDayEditor({ userId, date, templates, defaultTemplateId }) 
 
       renderFieldsArea();
       journalBox.value = journal;
-      journalBox.disabled = false;
-      saveNowButton.disabled = false;
       loaded = true;
+
+      if (readOnly) {
+        showReadOnly(claim);
+      } else {
+        setEditable(true);
+        saveNowButton.disabled = false;
+        heartbeatTimer = setInterval(() => {
+          if (document.visibilityState === 'visible') heartbeat();
+        }, HEARTBEAT_INTERVAL);
+      }
 
       showConflict();
       if (draft) {
         notices.append(el('p', { class: 'notice' }, 'Restored changes from this device that had not been saved yet.'));
         editVersion = 1;
         save();
-      } else {
+      } else if (!readOnly) {
         setStatus('Saved');
       }
     } catch (error) {
@@ -110,7 +163,62 @@ export function createDayEditor({ userId, date, templates, defaultTemplateId }) 
       fieldsArea.replaceChildren(
         el('button', { type: 'button', class: 'secondary', onclick: () => { fieldsArea.replaceChildren(); load(); } },
           'Try again'));
+      fieldsWrap.disabled = false; // so the Try again button works
     }
+  }
+
+  function setEditable(editable) {
+    fieldsWrap.disabled = !editable;
+    journalBox.readOnly = !editable;
+  }
+
+  function showReadOnly(claim) {
+    setEditable(false);
+    saveNowButton.hidden = true;
+    setStatus('Read-only');
+    const where = claim?.device_label ? ` (${claim.device_label})` : '';
+    const message = isThisBrowser(claim?.device_id)
+      ? 'This day is already being edited in another tab or window on this device.'
+      : `This day is already being edited on a different device${where}.`;
+    notices.prepend(el('div', { class: 'notice warning', role: 'alert' },
+      el('p', {}, message),
+      el('div', { class: 'actions' },
+        el('button', { type: 'button', class: 'primary', onclick: () => onTakeOver?.() }, 'Take over editing')),
+    ));
+  }
+
+  // Keeps the lock alive. A refusal means another device took over.
+  async function heartbeat() {
+    if (!holdsLock || lost || destroyed) return true;
+    try {
+      const result = await claimLock(date);
+      if (result?.status === 'held') {
+        lockLost();
+        return false;
+      }
+    } catch {
+      // Offline: the next beat tries again, and save_day checks the lock regardless.
+    }
+    return true;
+  }
+
+  // Back on screen: pause editing until the lock is confirmed (the device may have slept
+  // through a takeover).
+  async function recheckLock() {
+    if (!holdsLock || lost || destroyed || !loaded) return;
+    setEditable(false);
+    const stillMine = await heartbeat();
+    if (stillMine && !destroyed && !lost) setEditable(true);
+  }
+
+  function lockLost() {
+    if (lost || destroyed) return;
+    lost = true;
+    holdsLock = false;
+    // Unsaved changes are kept aside and offered when the day reopens read-only.
+    if (editVersion !== savedVersion) setDraftAside(userId, date, 'moved');
+    destroy();
+    onLockLost?.();
   }
 
   async function getTemplate(id) {
@@ -128,6 +236,7 @@ export function createDayEditor({ userId, date, templates, defaultTemplateId }) 
   }
 
   function changed() {
+    if (readOnly || lost) return;
     editVersion++;
     const kept = writeCurrentDraft();
     setStatus(kept ? 'Unsaved changes' : "Unsaved changes (this device couldn't keep a copy)");
@@ -144,7 +253,7 @@ export function createDayEditor({ userId, date, templates, defaultTemplateId }) 
   async function save() {
     clearTimeout(autosaveTimer);
     clearTimeout(retryTimer);
-    if (!loaded || editVersion === savedVersion) return;
+    if (!loaded || readOnly || lost || editVersion === savedVersion) return;
     if (saving) {
       await saving;
       return save();
@@ -153,8 +262,21 @@ export function createDayEditor({ userId, date, templates, defaultTemplateId }) 
     const version = editVersion;
     const payload = { date, templateId: template.id, values: structuredClone(values), journal };
     setStatus('Saving…');
+    let retryAfterClaim = false;
     saving = saveDay(payload).then(
-      (result) => {
+      async (result) => {
+        if (result?.status === 'locked') {
+          // No lock at all (e.g. it was released while offline): try to claim it back once.
+          if (!result.device_id) {
+            const claim = await claimLock(date).catch(() => null);
+            if (claim?.status === 'claimed') {
+              retryAfterClaim = true;
+              return;
+            }
+          }
+          lockLost();
+          return;
+        }
         serverUpdatedAt = result?.status === 'saved' ? result.updated_at : null;
         savedVersion = version;
         if (editVersion === version) {
@@ -172,7 +294,8 @@ export function createDayEditor({ userId, date, templates, defaultTemplateId }) 
     ).finally(() => {
       saving = null;
     });
-    return saving;
+    await saving;
+    if (retryAfterClaim) return save();
   }
 
   function setStatus(text) {
@@ -180,22 +303,28 @@ export function createDayEditor({ userId, date, templates, defaultTemplateId }) 
     statusText.dataset.state = text.startsWith('Not ') ? 'error' : text === 'Saved' ? 'saved' : 'pending';
   }
 
-  // Unsaved changes from this device that were set aside because the day changed elsewhere.
+  // Unsaved changes from this device that were set aside: editing moved to another device, or
+  // the day changed somewhere else after they were made.
   function showConflict() {
     const conflict = readConflict(userId, date);
     if (!conflict) return;
 
+    const when = new Date(conflict.editedAt).toLocaleString();
+    const message = conflict.reason === 'moved'
+      ? `You had unsaved changes when editing moved to another device (from ${when}).`
+      : `This device has unsaved changes to this day from ${when}, but the day was changed somewhere else after that.`;
+
     const copyButton = el('button', { type: 'button', class: 'secondary', onclick: copy }, 'Copy the journal text');
     const banner = el('div', { class: 'notice warning', role: 'alert' },
-      el('p', {}, `This device has unsaved changes to this day from ${new Date(conflict.editedAt).toLocaleString()}, `
-        + 'but the day was changed somewhere else after that.'),
+      el('p', {}, message),
       el('details', {},
         el('summary', {}, 'View the unsaved journal text'),
         el('pre', { class: 'conflict-text' }, conflict.journal || '(no journal text)')),
       el('div', { class: 'actions' },
         copyButton,
         el('button', { type: 'button', class: 'secondary', onclick: discard }, 'Discard them'),
-        el('button', { type: 'button', class: 'primary', onclick: useThem }, 'Use them instead')),
+        // Replacing the day needs the lock, so a read-only day can only view, copy or discard.
+        readOnly ? null : el('button', { type: 'button', class: 'primary', onclick: useThem }, 'Use them instead')),
     );
     notices.append(banner);
 
