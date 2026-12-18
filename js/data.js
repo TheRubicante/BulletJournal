@@ -135,3 +135,26 @@ export async function loadDaysInRange(from, to) {
     if (data.length < pageSize) return rows;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Month and week views (Phase 5)
+
+// Every day record from one date to another (inclusive), journal included. A month view is at
+// most 42 days, well under the API's 1,000-row page.
+export async function loadDays(from, to) {
+  const { data, error } = await db.from('days').select('*').gte('date', from).lte('date', to).order('date');
+  if (error) throw error;
+  return data;
+}
+
+// The editing locks on days from one date to another, live or expired; callers check
+// heartbeat_at against LOCK_TTL_MS.
+export async function loadLocks(from, to) {
+  const { data, error } = await db.from('day_locks').select('date, device_id, device_label, heartbeat_at')
+    .gte('date', from).lte('date', to);
+  if (error) throw error;
+  return data;
+}
+
+// The same 3 minutes as private.lock_ttl() in db/003_editing_lock.sql.
+export const LOCK_TTL_MS = 3 * 60 * 1000;

@@ -51,7 +51,7 @@ Three views share one navigation pattern: month and week for browsing at a glanc
 | View | Shows | Editing |
 | --- | --- | --- |
 | Month | Habits and dropdowns at a glance per day (as in the prototype); short texts and counts if space allows; a notes indicator showing whether the journal text is empty or filled | Tap or click a day to open it |
-| Week | Same as month with more room: habits, dropdowns, short texts, counts, and a 1–2 line journal preview or a View/Edit Notes button | Quick ticks and picks allowed; opening the day for writing |
+| Week | Same as month with more room: habits, dropdowns, short texts, counts, and the same journal mark as the month (no text preview; Jonathan's call, Dec 2026) | Quick ticks and picks allowed; opening the day for writing |
 | Day | Every field of the day's template, the template dropdown, and a large, comfortable journal editor | Full editing, autosave, back to the month or week |
 
 - **Phone and PC:** both are first-class. On a phone the day view is the main screen. The month view shows a compact summary per day (for example, habits ticked out of total, and dropdown colours), and the week view becomes a list. Full habit boxes appear in the PC month view and in the phone day view. PC is her usual device; the iPhone must be equally reliable.
