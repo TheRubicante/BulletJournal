@@ -1,5 +1,5 @@
 // Local drafts: every change to a day is written here at once, and cleared only when the
-// server confirms the save. A draft is { templateId, values, journal, baseUpdatedAt, editedAt },
+// server confirms the save. A draft is { templateId, values, journal, title, baseUpdatedAt, editedAt },
 // where baseUpdatedAt is the server's updated_at for the day when the draft was written
 // (null if the day had no record).
 //

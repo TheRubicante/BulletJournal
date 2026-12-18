@@ -686,3 +686,25 @@ h3 { font-size: 1.05rem; margin: 1.5rem 0 0.75rem; }
   .habit-group { flex-basis: 100%; }
   .journal { min-height: 60vh; }
 }
+
+/* Day titles ("Birthday"): edited at the top of the day view, shown next to the date in the
+   month and week views. Long titles are cut short with "…"; hovering shows the whole title. */
+.day-title-input {
+  margin: 0 0 0.75rem;
+  font-family: var(--serif);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.day-title-input::placeholder { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 400; font-size: 0.95rem; }
+.cal-head { gap: 0.3rem; justify-content: flex-start; min-width: 0; }
+.cal-title, .week-day-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--accent);
+}
+.cal-title { font-size: 0.75rem; }
+.week-day-title { min-width: 0; }
+.week-day-label { font-size: 0.85rem; }

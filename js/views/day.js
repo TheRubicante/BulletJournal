@@ -27,6 +27,7 @@ import { sortTemplates, unitsHiddenBySwitch, describeUnit } from '../template-ru
 const AUTOSAVE_DELAY = 2000;
 const RETRY_DELAY = 10000;
 const HEARTBEAT_INTERVAL = 30000;
+const TITLE_MAX = 60; // as in db/007_day_title.sql
 
 // takeOver: claim the lock even from another device (the Take over editing button).
 // claimFromThisBrowser: silently take a lock held by another tab of this browser. True when a day
@@ -38,6 +39,7 @@ export function createDayEditor({
   let template = null;
   let values = {};
   let journal = '';
+  let title = '';             // the day's optional title, e.g. a holiday
   let serverUpdatedAt = null; // updated_at of the day's row on the server; null when it has none
   let editVersion = 0;        // bumped on every change
   let savedVersion = 0;       // the editVersion the server last confirmed
@@ -62,7 +64,13 @@ export function createDayEditor({
     el('span', { class: 'field-label' }, 'Template'), templateSelect);
   const fieldsArea = el('div', { class: 'fields' });
   // A disabled fieldset disables every control inside it in one go.
-  const fieldsWrap = el('fieldset', { class: 'fields-wrap', disabled: true }, templateRow, fieldsArea);
+  // The day's optional title, shown next to the date in the month and week views.
+  const titleInput = el('input', {
+    type: 'text', class: 'day-title-input', maxlength: TITLE_MAX, autocomplete: 'off',
+    placeholder: 'Title for this day (optional), e.g. Birthday', 'aria-label': 'Title for this day',
+    oninput: () => { title = titleInput.value; changed(); },
+  });
+  const fieldsWrap = el('fieldset', { class: 'fields-wrap', disabled: true }, titleInput, templateRow, fieldsArea);
   const journalBox = el('textarea', {
     class: 'journal', placeholder: 'Write here…', readonly: true, spellcheck: 'true', autocapitalize: 'sentences',
     oninput: () => { journal = journalBox.value; changed(); },
@@ -166,9 +174,11 @@ export function createDayEditor({
       if (destroyed) return;
       values = structuredClone(draft ? draft.values : row?.field_values ?? {}) ?? {};
       journal = draft ? draft.journal : row?.journal ?? '';
+      title = (draft ? draft.title : undefined) ?? row?.title ?? '';
 
       renderFieldsArea();
       journalBox.value = journal;
+      titleInput.value = title;
       loaded = true;
 
       if (readOnly) {
@@ -292,7 +302,7 @@ export function createDayEditor({
     template = next;
     renderFieldsArea();
     // A day with no entries keeps the choice on this page only, and saves it with its first entry.
-    if (serverUpdatedAt || Object.keys(values).length || /\S/.test(journal)) changed();
+    if (serverUpdatedAt || Object.keys(values).length || /\S/.test(journal) || /\S/.test(title)) changed();
   }
 
   function changed() {
@@ -306,7 +316,7 @@ export function createDayEditor({
 
   function writeCurrentDraft() {
     return writeDraft(userId, date, {
-      templateId: template.id, values, journal, baseUpdatedAt: serverUpdatedAt, editedAt: Date.now(),
+      templateId: template.id, values, journal, title, baseUpdatedAt: serverUpdatedAt, editedAt: Date.now(),
     });
   }
 
@@ -320,7 +330,7 @@ export function createDayEditor({
     }
 
     const version = editVersion;
-    const payload = { date, templateId: template.id, values: structuredClone(values), journal };
+    const payload = { date, templateId: template.id, values: structuredClone(values), journal, title };
     setStatus('Saving…');
     let retryAfterClaim = false;
     saving = saveDay(payload).then(
@@ -412,8 +422,10 @@ export function createDayEditor({
       }
       values = structuredClone(conflict.values ?? {});
       journal = conflict.journal ?? '';
+      if (conflict.title !== undefined) title = conflict.title;
       renderFieldsArea();
       journalBox.value = journal;
+      titleInput.value = title;
       clearConflict(userId, date);
       banner.remove();
       changed();

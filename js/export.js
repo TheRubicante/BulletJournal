@@ -111,11 +111,12 @@ export function buildCsv(user, { templates, days }) {
     }
   }
 
-  const headers = uniqueHeaders(['Date', 'Weekday', 'Template', ...columns.map((c) => c.header), 'Journal']);
+  const headers = uniqueHeaders(['Date', 'Weekday', 'Template', 'Title', ...columns.map((c) => c.header), 'Journal']);
   const rows = days.map((day) => [
     day.date,
     weekday(day.date),
     templatesById.get(day.template_id)?.name ?? '',
+    day.title ?? '',
     ...columns.map((c) => c.value(day)),
     cutForSheets(day.journal ?? ''),
   ]);
@@ -168,6 +169,7 @@ export function buildText(user, data) {
     const template = templatesById.get(day.template_id);
     const values = day.field_values ?? {};
     lines.push(`${day.date} (${weekday(day.date)}) · Template: ${template?.name ?? '(missing template)'}`);
+    if (hasContent(day.title)) lines.push(`Title: ${day.title.trim()}`);
 
     // Fields the day's template shows, labelled from that template.
     const shown = new Set();

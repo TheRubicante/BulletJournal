@@ -22,7 +22,7 @@ export async function savePendingDrafts(userId, skipDate) {
         // No lock is claimed here: the server refuses the save while another device holds a live
         // lock, or if the day changed since the draft's base. Either way the draft stays.
         const result = await saveDay({
-          date, templateId: draft.templateId, values: draft.values, journal: draft.journal,
+          date, templateId: draft.templateId, values: draft.values, journal: draft.journal, title: draft.title,
           requireLock: false, baseUpdatedAt: row?.updated_at ?? null,
         });
         if (result?.status !== 'saved' && result?.status !== 'deleted') continue;

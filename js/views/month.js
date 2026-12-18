@@ -8,7 +8,7 @@ import { el, setChildren } from '../dom.js';
 import { loadDays, isNetworkError } from '../data.js';
 import { monthGrid, weekDays, formatWeekday, formatLong, todayKey, parseKey } from '../dates.js';
 import {
-  templateFor, hasJournal, journalMark, habitColor, ticksOf, chosenOption, optionChip,
+  templateFor, hasJournal, dayTitle, journalMark, habitColor, ticksOf, chosenOption, optionChip,
 } from './calendar-common.js';
 
 export function createMonthView({ monthStart, templateInfo, onOpenDay }) {
@@ -97,11 +97,14 @@ export function createMonthView({ monthStart, templateInfo, onOpenDay }) {
 
     return el('button', {
       type: 'button', class: classes.join(' '),
-      'aria-label': `${formatLong(date)}${row ? '' : ', nothing entered'}${hasJournal(row) ? ', has journal text' : ''}`,
+      'aria-label': `${formatLong(date)}${dayTitle(row) ? `, ${dayTitle(row)}` : ''}`
+        + `${row ? '' : ', nothing entered'}${hasJournal(row) ? ', has journal text' : ''}`,
       'aria-current': date === today ? 'date' : null,
       onclick: () => onOpenDay(date),
     },
-      el('span', { class: 'cal-head' }, el('span', { class: 'cal-date' }, parseKey(date).getDate())),
+      el('span', { class: 'cal-head' },
+        el('span', { class: 'cal-date' }, parseKey(date).getDate()),
+        dayTitle(row) ? el('span', { class: 'cal-title', title: dayTitle(row) }, dayTitle(row)) : null),
       el('span', { class: 'cal-full' },
         el('span', { class: 'cal-main' }, habitLines),
         chips.length ? el('span', { class: 'cal-side' }, chips) : null),

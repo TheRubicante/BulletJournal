@@ -69,6 +69,7 @@ days
   template_id     uuid → templates
   field_values    jsonb         -- field values keyed by ID, see below
   journal         text
+  title           text          -- optional day title ("Birthday"), up to 60 characters; db/007
   updated_at      timestamptz
   updated_device  text
   primary key (user_id, date)

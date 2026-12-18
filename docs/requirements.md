@@ -39,6 +39,7 @@ The journal text is the only mandatory field. Every other field type can be adde
 - **Archiving and deleting:** a non-default template used by any day can only be archived (hidden from the template dropdown; its days still show it, and it can be unarchived). A non-default template that no day uses can be deleted.
 - **Per-day choice:** the day view has a template dropdown listing templates by short name. If switching would hide filled-in values, warn first.
 - **Hidden, never deleted:** values for fields a template no longer shows are kept and reappear if the field or template comes back.
+- **Day title (added Dec 2026):** any day can have an optional title of up to 60 characters, such as "Birthday" or "Holiday", like a label on a calendar. It belongs to the day, not the template. It is edited at the top of the day view and shown next to the date in the month and week views. A day with only a title counts as a day with data.
 - **Template editing is its own workflow,** separate from editing a day.
 - **Edits apply to every day using that template.** Before saving, show how many days use it and warn specifically when the change would hide data that has been filled in (for example, removing a habit that has ticks).
 - **Save as new template:** an option in the editor for changes that should leave existing days alone.
@@ -52,7 +53,7 @@ Three views share one navigation pattern: month and week for browsing at a glanc
 | --- | --- | --- |
 | Month | Habits and dropdowns at a glance per day (as in the prototype); no numbers or short texts (Jonathan's call, Dec 2026); a notes indicator showing whether the journal text is empty or filled | Tap or click a day to open it |
 | Week | Same as month with more room: habits, dropdowns, short texts, counts, and the same journal mark as the month (no text preview; Jonathan's call, Dec 2026) | Quick ticks and picks allowed; opening the day for writing |
-| Day | Every field of the day's template, the template dropdown, and a large, comfortable journal editor | Full editing, autosave, back to the month or week |
+| Day | An optional title for the day, every field of the day's template, the template dropdown, and a large, comfortable journal editor | Full editing, autosave, back to the month or week |
 
 - **Phone and PC:** both are first-class. On a phone the day view is the main screen. The month view shows a compact summary per day (for example, habits ticked out of total, and dropdown colours), and the week view becomes a list. Full habit boxes appear in the PC month view and in the phone day view. PC is her usual device; the iPhone must be equally reliable.
 - **Journal editor:** standard text-editing behaviour everywhere, including copy, paste, select-and-replace and undo, and nothing typed is ever lost when focus moves.
@@ -107,7 +108,7 @@ The data is structured so that templates can change freely and v2 analytics can 
 
 - **Permanent IDs:** every template, habit group, habit, dropdown, dropdown option, number and short-text field has a permanent ID. Values are stored against IDs, never against positions, so renaming or reordering breaks nothing. (The prototype stores habits by position; this changes.)
 - **Days keyed by local date** (for example 2026-12-06), never by UTC time. This fixes the prototype's evening date shift.
-- **One record per user per day:** the date, the template ID, the field values by ID, the journal text, and the last-updated time and device.
+- **One record per user per day:** the date, the template ID, the field values by ID, the journal text, an optional title, and the last-updated time and device.
 - **Templates stored as data:** name, default flag, and the ordered list of fields with their labels, colours and options.
 - **Values outlive fields:** removing a field from a template only stops showing it; the stored values stay.
 - **Every row belongs to a user,** ready for more journals later.

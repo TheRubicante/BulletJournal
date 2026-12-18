@@ -42,7 +42,8 @@ export async function loadDay(date) {
 // one (leftover drafts), which are refused only while another device holds a live lock.
 // Pass baseUpdatedAt (a timestamp, or null for "the day had no record") to refuse the save if
 // the day has changed since.
-export async function saveDay({ date, templateId, values, journal, requireLock = true, baseUpdatedAt }) {
+// title: the day's title, or undefined to keep whatever title the day has (week-view quick ticks).
+export async function saveDay({ date, templateId, values, journal, title, requireLock = true, baseUpdatedAt }) {
   const { data, error } = await db.rpc('save_day', {
     p_date: date,
     p_template_id: templateId,
@@ -53,6 +54,7 @@ export async function saveDay({ date, templateId, values, journal, requireLock =
     p_require_lock: requireLock,
     p_check_base: baseUpdatedAt !== undefined,
     p_base_updated_at: baseUpdatedAt ?? null,
+    p_title: title ?? null,
   });
   if (error) throw error;
   return data;

@@ -16,7 +16,7 @@ import { readDraft } from '../drafts.js';
 import { weekDays, formatWeekday, formatLong, todayKey, parseKey } from '../dates.js';
 import { isThisBrowser, lockHolderId } from '../device.js';
 import { renderFields } from './fields.js';
-import { templateFor, hasJournal, journalMark, textValues, isLiveLock } from './calendar-common.js';
+import { templateFor, hasJournal, dayTitle, journalMark, textValues, isLiveLock } from './calendar-common.js';
 
 const LOCK_RECHECK = 30000; // locks expire silently, so re-check their age now and then
 
@@ -128,7 +128,8 @@ export function createWeekView({ weekStart, userId, templateInfo, onOpenDay }) {
       el('header', { class: 'week-day-head' },
         el('button', { type: 'button', class: 'week-day-title', onclick: () => onOpenDay(date) },
           el('span', { class: 'week-day-name' }, formatWeekday(date)),
-          el('span', { class: 'week-day-date' }, parseKey(date).getDate())),
+          el('span', { class: 'week-day-date' }, parseKey(date).getDate()),
+          dayTitle(row) ? el('span', { class: 'week-day-label', title: dayTitle(row) }, dayTitle(row)) : null),
         lock ? el('span', { class: 'lock-mark', title: note, 'aria-label': 'Open on another device' }, '🔒') : null),
       el('fieldset', { class: 'fields-wrap week-fields', disabled: !canTick }, controls),
       texts.length

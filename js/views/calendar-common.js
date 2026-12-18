@@ -7,6 +7,11 @@ export function templateFor(row, { templates, defaultTemplateId }) {
   return templates.get(row?.template_id) ?? templates.get(defaultTemplateId) ?? { id: null, fields: [] };
 }
 
+// The day's title ("Birthday"), or '' when it has none.
+export function dayTitle(row) {
+  return (row?.title ?? '').trim();
+}
+
 export function hasJournal(row) {
   return /\S/.test(row?.journal ?? '');
 }
