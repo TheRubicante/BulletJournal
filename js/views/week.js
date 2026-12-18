@@ -1,6 +1,6 @@
 // The week view: Sunday to Saturday with more room than the month. Each day shows its habits
 // and dropdowns as working controls (quick ticks and picks), its numbers and short texts, and
-// the start of its journal text. Clicking the day's heading or Open opens it for writing.
+// a ✎ mark when it has journal text. Clicking the day's heading or Open opens it for writing.
 //
 // Quick ticks (docs/build-plan.md section 4, item 7) claim no lock. Each one saves the whole day
 // at once through save_day with requireLock false and the day's updated_at as the base:
@@ -18,7 +18,6 @@ import { isThisBrowser, lockHolderId } from '../device.js';
 import { renderFields } from './fields.js';
 import { templateFor, hasJournal, textValues, isLiveLock } from './calendar-common.js';
 
-const PREVIEW_LENGTH = 200;
 const LOCK_RECHECK = 30000; // locks expire silently, so re-check their age now and then
 
 export function createWeekView({ weekStart, userId, templateInfo, onOpenDay }) {
@@ -120,7 +119,6 @@ export function createWeekView({ weekStart, userId, templateInfo, onOpenDay }) {
       note = 'Has unsaved changes from this device. Open the day to save them.';
     }
 
-    const journal = (row?.journal ?? '').trim();
     const classes = ['week-day'];
     if (date === today) classes.push('today');
     if (row) classes.push('has-data');
@@ -131,13 +129,13 @@ export function createWeekView({ weekStart, userId, templateInfo, onOpenDay }) {
         el('button', { type: 'button', class: 'week-day-title', onclick: () => onOpenDay(date) },
           el('span', { class: 'week-day-name' }, formatWeekday(date)),
           el('span', { class: 'week-day-date' }, parseKey(date).getDate())),
-        lock ? el('span', { class: 'lock-mark', title: note, 'aria-label': 'Open on another device' }, '🔒') : null),
+        el('span', { class: 'week-day-marks' },
+          hasJournal(row) ? el('span', { class: 'journal-mark', title: 'Has journal text', 'aria-label': 'Has journal text' }, '✎') : null,
+          lock ? el('span', { class: 'lock-mark', title: note, 'aria-label': 'Open on another device' }, '🔒') : null)),
       el('fieldset', { class: 'fields-wrap week-fields', disabled: !canTick }, controls),
       texts.length
         ? el('dl', { class: 'week-texts' }, texts.map((t) => [el('dt', {}, t.label), el('dd', {}, t.text)]))
         : null,
-      el('p', { class: `week-journal${hasJournal(row) ? '' : ' muted'}` },
-        hasJournal(row) ? journal.slice(0, PREVIEW_LENGTH) : 'No journal text'),
       note ? el('p', { class: `week-note${messages.has(date) ? ' error' : ''}`, role: 'status' }, note) : null,
       el('button', { type: 'button', class: 'secondary small week-open', onclick: () => onOpenDay(date) },
         busy.has(date) ? 'Saving…' : hasJournal(row) ? 'Open' : 'Open to write'),

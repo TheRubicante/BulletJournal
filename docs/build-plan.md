@@ -283,7 +283,7 @@ Journal text exactly as written…
 ### Phase 5: Month and week views
 
 - Month: habits and dropdowns at a glance, with dropdown choices as coloured chips, short texts and counts if space allows, and a filled/empty journal indicator.
-- Week: the same with more room, a 1–2 line journal preview, and quick ticks and picks (lock-aware).
+- Week: the same with more room, the same ✎ mark as the month when a day has journal text (no preview), and quick ticks and picks (lock-aware).
 - Click a day to open it, and remember the selected view per device.
 
 **Test:** browse months and weeks, tick a habit from the week view, and try to tick a day that is open on the other device.
