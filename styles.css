@@ -495,7 +495,7 @@ h3 { font-size: 1.05rem; margin: 1.5rem 0 0.75rem; }
 .cal-cell.today, .week-day.today { border: 2px solid var(--accent); }
 .cal-head { display: flex; justify-content: space-between; align-items: center; }
 .cal-date { font-weight: 700; font-size: 0.9rem; }
-.journal-mark { color: var(--accent); font-size: 0.9rem; }
+.journal-mark { display: inline-flex; color: var(--accent); line-height: 0; }
 .cal-full { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
 .cal-compact { display: none; }
 
@@ -568,7 +568,9 @@ h3 { font-size: 1.05rem; margin: 1.5rem 0 0.75rem; }
 
 .week-note { margin: 0; font-size: 0.8rem; color: var(--muted); }
 .week-note.error { color: var(--danger); font-weight: 600; }
-.week-open { align-self: flex-start; margin-top: auto; }
+.week-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: auto; }
+.week-foot button { margin-left: auto; }
+.cal-foot { margin-top: auto; }
 
 /* Narrow screens: compact month summary, week as a list. Phase 6 refines the phone layout. */
 
@@ -579,4 +581,7 @@ h3 { font-size: 1.05rem; margin: 1.5rem 0 0.75rem; }
   .compact-count { font-size: 0.7rem; color: var(--muted); }
   .cal-week { grid-template-columns: 1fr; }
 }
-.week-day-marks { display: flex; align-items: center; gap: 0.35rem; }
+
+@media (max-width: 760px) {
+  .cal-foot .journal-mark svg { width: 30px; height: 11px; }
+}

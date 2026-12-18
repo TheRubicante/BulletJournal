@@ -7,7 +7,7 @@ import { el, setChildren } from '../dom.js';
 import { loadDays, isNetworkError } from '../data.js';
 import { monthGrid, weekDays, formatWeekday, formatLong, todayKey, parseKey } from '../dates.js';
 import {
-  templateFor, hasJournal, habitColor, ticksOf, chosenOption, optionChip, textValues,
+  templateFor, hasJournal, journalMark, habitColor, ticksOf, chosenOption, optionChip, textValues,
 } from './calendar-common.js';
 
 export function createMonthView({ monthStart, templateInfo, onOpenDay }) {
@@ -98,15 +98,15 @@ export function createMonthView({ monthStart, templateInfo, onOpenDay }) {
       'aria-current': date === today ? 'date' : null,
       onclick: () => onOpenDay(date),
     },
-      el('span', { class: 'cal-head' },
-        el('span', { class: 'cal-date' }, parseKey(date).getDate()),
-        hasJournal(row) ? el('span', { class: 'journal-mark', title: 'Has journal text' }, '✎') : null),
+      el('span', { class: 'cal-head' }, el('span', { class: 'cal-date' }, parseKey(date).getDate())),
       el('span', { class: 'cal-full' },
         full,
         texts.map((t) => el('span', { class: 'mini-text', title: `${t.label}: ${t.text}` }, `${t.label}: ${t.text}`))),
       el('span', { class: 'cal-compact' },
         total && row ? el('span', { class: 'compact-count' }, `${ticked}/${total}`) : null,
         compactChips),
+      // At the bottom, where the journal sits in the day view.
+      hasJournal(row) ? el('span', { class: 'cal-foot' }, journalMark()) : null,
     );
   }
 }

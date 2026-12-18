@@ -16,7 +16,7 @@ import { readDraft } from '../drafts.js';
 import { weekDays, formatWeekday, formatLong, todayKey, parseKey } from '../dates.js';
 import { isThisBrowser, lockHolderId } from '../device.js';
 import { renderFields } from './fields.js';
-import { templateFor, hasJournal, textValues, isLiveLock } from './calendar-common.js';
+import { templateFor, hasJournal, journalMark, textValues, isLiveLock } from './calendar-common.js';
 
 const LOCK_RECHECK = 30000; // locks expire silently, so re-check their age now and then
 
@@ -129,16 +129,17 @@ export function createWeekView({ weekStart, userId, templateInfo, onOpenDay }) {
         el('button', { type: 'button', class: 'week-day-title', onclick: () => onOpenDay(date) },
           el('span', { class: 'week-day-name' }, formatWeekday(date)),
           el('span', { class: 'week-day-date' }, parseKey(date).getDate())),
-        el('span', { class: 'week-day-marks' },
-          hasJournal(row) ? el('span', { class: 'journal-mark', title: 'Has journal text', 'aria-label': 'Has journal text' }, '✎') : null,
-          lock ? el('span', { class: 'lock-mark', title: note, 'aria-label': 'Open on another device' }, '🔒') : null)),
+        lock ? el('span', { class: 'lock-mark', title: note, 'aria-label': 'Open on another device' }, '🔒') : null),
       el('fieldset', { class: 'fields-wrap week-fields', disabled: !canTick }, controls),
       texts.length
         ? el('dl', { class: 'week-texts' }, texts.map((t) => [el('dt', {}, t.label), el('dd', {}, t.text)]))
         : null,
       note ? el('p', { class: `week-note${messages.has(date) ? ' error' : ''}`, role: 'status' }, note) : null,
-      el('button', { type: 'button', class: 'secondary small week-open', onclick: () => onOpenDay(date) },
-        busy.has(date) ? 'Saving…' : hasJournal(row) ? 'Open' : 'Open to write'),
+      // At the bottom, where the journal sits in the day view.
+      el('footer', { class: 'week-foot' },
+        hasJournal(row) ? journalMark() : null,
+        el('button', { type: 'button', class: 'secondary small', onclick: () => onOpenDay(date) },
+          busy.has(date) ? 'Saving…' : hasJournal(row) ? 'Open' : 'Open to write')),
     );
   }
 

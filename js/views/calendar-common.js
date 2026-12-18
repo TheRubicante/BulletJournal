@@ -11,6 +11,22 @@ export function hasJournal(row) {
   return /\S/.test(row?.journal ?? '');
 }
 
+// A pencil with a wavy trail behind it, shown at the bottom of a day in the month and week views
+// when it has journal text. Drawn as SVG so it looks the same on every device. The markup is a
+// fixed string with no user data in it.
+const JOURNAL_MARK_SVG = '<svg viewBox="0 0 44 16" width="44" height="16" aria-hidden="true" focusable="false" '
+  + 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'
+  + '<path d="M2 12 q2.5 -4 5 0 t5 0 t5 0 t5 0"/>'
+  + '<path d="M25 14 L26.5 10.5 L36 1 L39 4 L29.5 13.5 Z"/>'
+  + '<path d="M26.5 10.5 L29.5 13.5"/><path d="M34 3 L37 6"/>'
+  + '</svg>';
+
+export function journalMark() {
+  const mark = el('span', { class: 'journal-mark', title: 'Has journal text', role: 'img', 'aria-label': 'Has journal text' });
+  mark.innerHTML = JOURNAL_MARK_SVG;
+  return mark;
+}
+
 export function habitColor(field) {
   return HABIT_COLORS.includes(field.color) ? field.color : 'gray';
 }
