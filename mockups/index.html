@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BulletJournal style mock-ups</title>
+<!--
+  Phase 6 style mock-ups. Made-up placeholder data only. Not part of the app, and not merged
+  into main: it lives on the phase-6-mockups branch so it can be opened on both devices.
+-->
+<style>
+  /* ---------------------------------------------------------------------------
+     Themes: every colour the app uses, as variables. */
+
+  .theme-a {
+    --paper: #f3eee2; --card: #fbf8f0; --field: #fffdf7; --ink: #26322b; --muted: #6c7366; --line: #d9d1bf;
+    --accent: #2f5a43; --accent-ink: #f8f5ec; --soft: #e8e1cf; --today: #2f5a43; --saved: #3d6b4c;
+    --moss: #5f7d3a; --moss-bg: #e9eedc; --pine: #2f5a43; --pine-bg: #dfe9e2;
+    --clay: #a4573a; --clay-bg: #f3e3da; --ochre: #9a7426; --ochre-bg: #f3ead2;
+    --bark: #7a5a3c; --bark-bg: #ece3d8;
+    --opt1-fg: #2f5a43; --opt1-bg: #dfe9e2; --opt2-fg: #7a5a1c; --opt2-bg: #f3ead2; --opt3-fg: #8a3b2a; --opt3-bg: #f3ddd5;
+    color-scheme: light;
+  }
+  .theme-b {
+    --paper: #151b17; --card: #1d251f; --field: #19201b; --ink: #dcd6c6; --muted: #98a090; --line: #33403a;
+    --accent: #86ab8f; --accent-ink: #122018; --soft: #243029; --today: #a9c79a; --saved: #9cc4a3;
+    --moss: #a3b873; --moss-bg: #232d1f; --pine: #77ab8c; --pine-bg: #1c2b24;
+    --clay: #cf9172; --clay-bg: #32241e; --ochre: #cfac62; --ochre-bg: #2e2a1b;
+    --bark: #bb9f80; --bark-bg: #2c2620;
+    --opt1-fg: #a9d0b2; --opt1-bg: #213528; --opt2-fg: #e3c47e; --opt2-bg: #3a321d; --opt3-fg: #e8a48c; --opt3-bg: #3d2620;
+    color-scheme: dark;
+  }
+  .theme-c {
+    --paper: #1c1814; --card: #25201a; --field: #201b16; --ink: #e5dcca; --muted: #a59a86; --line: #3e362c;
+    --accent: #93b07f; --accent-ink: #1b1d14; --soft: #2e2820; --today: #c3a76a; --saved: #a6c48f;
+    --moss: #a8b874; --moss-bg: #2a2b1d; --pine: #7fa98a; --pine-bg: #212a22;
+    --clay: #d08f6c; --clay-bg: #36261d; --ochre: #d3ad62; --ochre-bg: #33291a;
+    --bark: #c2a27f; --bark-bg: #30281f;
+    --opt1-fg: #b2d2a6; --opt1-bg: #2b3424; --opt2-fg: #e6c67f; --opt2-bg: #3d3220; --opt3-fg: #eca48a; --opt3-bg: #40281f;
+    color-scheme: dark;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Base */
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    transition: background 0.2s, color 0.2s;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  /* Mock-up chooser (not part of the app) */
+  .chooser {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: center;
+    padding: 0.5rem; background: #2b2b2b; color: #eee; font-size: 0.85rem;
+  }
+  .chooser button { padding: 0.35rem 0.7rem; border: 1px solid #555; border-radius: 6px; background: #3a3a3a; color: #eee; }
+  .chooser button[aria-pressed="true"] { background: #eee; color: #222; border-color: #eee; }
+  .chooser .sep { width: 1px; height: 1.4rem; background: #555; }
+
+  /* App chrome */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0.75rem 1rem; border-bottom: 1px solid var(--line); background: var(--card);
+  }
+  .brand { margin: 0; font-size: 1.1rem; letter-spacing: 0.02em; font-family: Georgia, "Times New Roman", serif; font-weight: 600; }
+  .topbar-end { display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; }
+  .backup { font-size: 0.75rem; color: var(--muted); }
+  .btn {
+    min-height: 40px; padding: 0.4rem 0.9rem; border-radius: 8px;
+    border: 1px solid var(--line); background: transparent; color: var(--ink);
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.small { min-height: 32px; padding: 0.2rem 0.65rem; font-size: 0.85rem; }
+
+  .home { max-width: 52rem; margin: 0 auto; padding: 1.25rem 1rem 2rem; }
+  .home.wide { max-width: 84rem; }
+
+  .tabs { display: flex; justify-content: center; margin-bottom: 0.75rem; }
+  .tab { min-height: 36px; padding: 0.25rem 1rem; border: 1px solid var(--line); background: transparent; color: var(--ink); }
+  .tab:first-child { border-radius: 8px 0 0 8px; }
+  .tab:last-child { border-radius: 0 8px 8px 0; }
+  .tab + .tab { border-left: 0; }
+  .tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+  .nav { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+  .nav h2 { flex: 1; margin: 0; text-align: center; font-size: 1.15rem; font-family: Georgia, "Times New Roman", serif; font-weight: 600; }
+
+  /* Day */
+  .save-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; font-size: 0.9rem; }
+  .saved { color: var(--saved); }
+  .template-row { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; font-size: 0.85rem; color: var(--muted); }
+  select, input[type="text"] {
+    padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--field);
+  }
+  .fields { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+  .group {
+    flex: 1 1 12rem; margin: 0; padding: 0.4rem 0.75rem 0.65rem;
+    border: 2px solid var(--g); border-radius: 10px; background: var(--gbg);
+  }
+  .group legend { padding: 0 0.35rem; font-weight: 700; font-size: 0.95rem; }
+  .habit { display: flex; align-items: center; gap: 0.6rem; min-height: 34px; }
+  .habit input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--g); }
+  .field { flex: 1 1 9rem; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; font-weight: 600; }
+  .field.num { flex: 0 1 6rem; }
+  .field select, .field input { font-weight: 400; width: 100%; }
+  .journal-label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem; }
+  .journal {
+    display: block; width: 100%; min-height: 18rem; padding: 0.9rem 1rem;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--field);
+    font-size: 1.05rem; line-height: 1.65; resize: vertical;
+  }
+  .theme-a .journal {
+    /* faint ruled lines, like a paper journal */
+    background-image: linear-gradient(transparent calc(1.65em - 1px), var(--soft) calc(1.65em - 1px));
+    background-size: 100% 1.65em; background-position: 0 0.9rem; background-attachment: local;
+  }
+
+  /* Month */
+  .weekdays, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.35rem; }
+  .weekdays div { text-align: center; font-size: 0.78rem; color: var(--muted); font-weight: 600; padding-bottom: 0.25rem; }
+  .cell {
+    display: flex; flex-direction: column; gap: 0.3rem; min-height: 5.6rem; padding: 0.35rem 0.4rem;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: left;
+  }
+  .cell.other { background: transparent; opacity: 0.45; }
+  .cell.today { border: 2px solid var(--today); }
+  .cell .date { font-weight: 700; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; }
+  .boxes { display: flex; flex-wrap: wrap; gap: 3px; }
+  .minigroup { display: inline-flex; gap: 2px; padding: 2px; border-radius: 4px; background: var(--gbg); }
+  .box { width: 0.6rem; height: 0.6rem; border: 1.5px solid var(--g); border-radius: 2px; background: var(--field); }
+  .box.on { background: var(--g); }
+  .dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; display: inline-block; border: 1px solid var(--line); }
+  .mark { color: var(--accent); line-height: 0; display: inline-flex; margin-top: auto; }
+  .compact { display: none; }
+
+  /* Week */
+  .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.4rem; }
+  .wday {
+    display: flex; flex-direction: column; gap: 0.45rem; padding: 0.5rem;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--card); min-width: 0;
+  }
+  .wday.today { border: 2px solid var(--today); }
+  .wday h3 { margin: 0; font-size: 1rem; display: flex; gap: 0.35rem; align-items: baseline; }
+  .wday h3 small { color: var(--muted); font-weight: 400; font-size: 0.8rem; }
+  .wday .group { flex: none; padding: 0.2rem 0.45rem 0.35rem; }
+  .wday .group legend { font-size: 0.78rem; }
+  .wday .habit { min-height: 26px; font-size: 0.82rem; gap: 0.4rem; }
+  .wday .habit input { width: 1.05rem; height: 1.05rem; }
+  .wday select { font-size: 0.85rem; padding: 0.25rem 0.35rem; width: 100%; }
+  .wfoot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+  .wfoot .btn { margin-left: auto; }
+
+  .note { max-width: 52rem; margin: 1.5rem auto 0; padding: 0 1rem; font-size: 0.85rem; color: var(--muted); }
+
+  /* Phone */
+  @media (max-width: 760px) {
+    .home { padding: 0.75rem 0.75rem 2rem; }
+    .topbar { padding: 0.5rem 0.75rem; }
+    .cell { min-height: 3.4rem; padding: 0.25rem; gap: 0.2rem; }
+    .cell .boxes { display: none; }
+    .compact { display: block; font-size: 0.68rem; color: var(--muted); }
+    .mark svg { width: 26px; height: 10px; }
+    .week { grid-template-columns: 1fr; }
+    .journal { min-height: 55vh; font-size: 1.05rem; }
+    .group { flex-basis: 100%; }
+  }
+</style>
+</head>
+<body class="theme-a">
+<div class="chooser" role="toolbar" aria-label="Mock-up options">
+  <span>Style:</span>
+  <button data-theme="a" aria-pressed="true">A · Forest Paper</button>
+  <button data-theme="b" aria-pressed="false">B · Forest Night</button>
+  <button data-theme="c" aria-pressed="false">C · Bark &amp; Ember</button>
+</div>
+
+<header class="topbar">
+  <h1 class="brand">BulletJournal</h1>
+  <div class="topbar-end">
+    <button class="btn small">Settings</button>
+    <span class="backup">Last backup: 12/14/2026 21:05</span>
+  </div>
+</header>
+
+<main class="home" id="home">
+  <div class="tabs" role="group" aria-label="View">
+    <button class="tab" data-view="month" aria-pressed="false">Month</button>
+    <button class="tab" data-view="week" aria-pressed="false">Week</button>
+    <button class="tab" data-view="day" aria-pressed="true">Day</button>
+  </div>
+  <div class="nav">
+    <button class="btn" aria-label="Previous">‹</button>
+    <h2 id="title">Thursday, December 17, 2026</h2>
+    <button class="btn" aria-label="Next">›</button>
+    <button class="btn">Today</button>
+  </div>
+  <div id="view"></div>
+</main>
+
+<p class="note">Mock-up with made-up data. The buttons above switch the style and the view; nothing here saves.
+On the iPhone, the page shows the phone layout.</p>
+
+<script>
+  // Made-up placeholder template and days.
+  const groups = [
+    { label: 'Group A', color: 'pine', habits: ['Habit 1', 'Habit 2', 'Habit 3'] },
+    { label: 'Group B', color: 'moss', habits: ['Habit 4', 'Habit 5'] },
+    { label: 'Group C', color: 'clay', habits: ['Habit 6', 'Habit 7', 'Habit 8'] },
+  ];
+  const options = ['Option 1', 'Option 2', 'Option 3'];
+  const TOTAL = groups.reduce((n, g) => n + g.habits.length, 0);
+
+  // A repeatable fake pattern of ticks, choices and journal writing for each day of the month.
+  function fakeDay(day) {
+    const seed = (day * 37) % 11;
+    const ticks = groups.map((g, gi) => g.habits.map((_, hi) => ((day + gi * 3 + hi * 5) % 4) !== 0 && day <= 17));
+    return {
+      ticks,
+      option: day <= 17 ? seed % 3 : null,
+      journal: day <= 17 && seed % 4 !== 1,
+    };
+  }
+
+  const PEN = '<svg viewBox="0 0 44 16" width="44" height="16" aria-hidden="true" fill="none" stroke="currentColor" '
+    + 'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12 q2.5 -4 5 0 t5 0 t5 0 t5 0"/>'
+    + '<path d="M25 14 L26.5 10.5 L36 1 L39 4 L29.5 13.5 Z"/><path d="M26.5 10.5 L29.5 13.5"/><path d="M34 3 L37 6"/></svg>';
+  const gvars = (c) => `--g: var(--${c}); --gbg: var(--${c}-bg);`;
+  const optStyle = (i) => `color: var(--opt${i + 1}-fg); background: var(--opt${i + 1}-bg);`;
+
+  function dayView() {
+    const d = fakeDay(17);
+    return `
+      <div class="save-bar"><span class="saved">Saved</span><button class="btn small">Save now</button></div>
+      <label class="template-row">Template <select><option>Daily</option><option>Weekend</option></select></label>
+      <div class="fields">
+        ${groups.map((g, gi) => `
+          <fieldset class="group" style="${gvars(g.color)}"><legend>${g.label}</legend>
+            ${g.habits.map((h, hi) => `<label class="habit"><input type="checkbox" ${d.ticks[gi][hi] ? 'checked' : ''}> ${h}</label>`).join('')}
+          </fieldset>`).join('')}
+        <label class="field">Mood
+          <select style="${optStyle(d.option)}">${options.map((o, i) => `<option ${i === d.option ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
+        <label class="field num">Count <input type="text" value="4"></label>
+        <label class="field">Note <input type="text" value="Short note"></label>
+      </div>
+      <label class="journal-label" for="j">Journal</label>
+      <textarea class="journal" id="j">Sample journal text. This is where the day's writing goes, with plenty of room on the phone and the PC.
+
+A second paragraph of placeholder text, to show how longer entries look in each style.</textarea>`;
+  }
+
+  function monthView() {
+    const first = 1 - 2; // December 2026 starts on a Tuesday: two days of November before it
+    let cells = '';
+    for (let i = 0; i < 35; i++) {
+      const day = first + i;
+      const inMonth = day >= 1 && day <= 31;
+      const label = inMonth ? day : day < 1 ? 30 + day : day - 31;
+      const d = inMonth ? fakeDay(day) : fakeDay(((day % 28) + 28) % 28 + 1);
+      const ticked = d.ticks.flat().filter(Boolean).length;
+      const hasData = inMonth ? day <= 17 : true;
+      cells += `
+        <button class="cell ${inMonth ? '' : 'other'} ${day === 17 ? 'today' : ''}">
+          <span class="date">${label}${hasData && d.option !== null ? `<span class="dot" style="${optStyle(d.option)}"></span>` : ''}</span>
+          ${hasData ? `<span class="boxes">${groups.map((g, gi) => `<span class="minigroup" style="${gvars(g.color)}">${
+            g.habits.map((_, hi) => `<span class="box ${d.ticks[gi][hi] ? 'on' : ''}"></span>`).join('')}</span>`).join('')}</span>
+            <span class="compact">${ticked}/${TOTAL}</span>` : ''}
+          ${hasData && d.journal ? `<span class="mark">${PEN}</span>` : ''}
+        </button>`;
+    }
+    return `<div class="weekdays">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((w) => `<div>${w}</div>`).join('')}</div>
+      <div class="grid">${cells}</div>`;
+  }
+
+  function weekView() {
+    const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    return `<div class="week">${names.map((n, i) => {
+      const day = 13 + i;
+      const d = fakeDay(day);
+      const past = day <= 17;
+      return `
+        <article class="wday ${day === 17 ? 'today' : ''}">
+          <h3><small>${n}</small> ${day}</h3>
+          ${groups.map((g, gi) => `
+            <fieldset class="group" style="${gvars(g.color)}"><legend>${g.label}</legend>
+              ${g.habits.map((h, hi) => `<label class="habit"><input type="checkbox" ${past && d.ticks[gi][hi] ? 'checked' : ''}> ${h}</label>`).join('')}
+            </fieldset>`).join('')}
+          <select style="${past ? optStyle(d.option) : ''}"><option>—</option>${options.map((o, oi) => `<option ${past && oi === d.option ? 'selected' : ''}>${o}</option>`).join('')}</select>
+          <div class="wfoot">${past && d.journal ? `<span class="mark">${PEN}</span>` : ''}
+            <button class="btn small">${past && d.journal ? 'Open' : 'Open to write'}</button></div>
+        </article>`;
+    }).join('')}</div>`;
+  }
+
+  const titles = { day: 'Thursday, December 17, 2026', week: 'Dec 13 – 19, 2026', month: 'December 2026' };
+  const views = { day: dayView, week: weekView, month: monthView };
+  let view = 'day';
+
+  function show() {
+    document.getElementById('view').innerHTML = views[view]();
+    document.getElementById('title').textContent = titles[view];
+    document.getElementById('home').classList.toggle('wide', view !== 'day');
+    document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+  }
+  document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.view; show(); }));
+  document.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => {
+    document.body.className = `theme-${b.dataset.theme}`;
+    document.querySelectorAll('[data-theme]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+  show();
+</script>
+</body>
+</html>
