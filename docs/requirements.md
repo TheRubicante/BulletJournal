@@ -53,11 +53,14 @@ Three views share one navigation pattern: month and week for browsing at a glanc
 | --- | --- | --- |
 | Month | Habits and dropdowns at a glance per day (as in the prototype); no numbers or short texts (Jonathan's call, Dec 2026); a notes indicator showing whether the journal text is empty or filled | Tap or click a day to open it |
 | Week | Same as month with more room: habits, dropdowns, short texts, counts, and the same journal mark as the month (no text preview; Jonathan's call, Dec 2026) | Quick ticks and picks allowed; opening the day for writing |
-| Day | An optional title for the day, every field of the day's template, the template dropdown, and a large, comfortable journal editor | Full editing, autosave, back to the month or week |
+| Day | An optional title for the day, every field of the day's template, the template dropdown, a large, comfortable journal editor, and the Notes box below it | Full editing, autosave, back to the month or week |
+| Notes | Only the Notes box, with room to write (added Dec 2026) | Full editing, autosave |
 
 - **Phone and PC:** both are first-class. On a phone the day view is the main screen. The month view shows a compact summary per day (for example, habits ticked out of total, and dropdown colours), and the week view becomes a list. Full habit boxes appear in the PC month view and in the phone day view. PC is her usual device; the iPhone must be equally reliable.
 - **Journal editor:** standard text-editing behaviour everywhere, including copy, paste, select-and-replace and undo, and nothing typed is ever lost when focus moves.
 - **Navigation:** previous/next, a jump to today, and the selected view remembered between visits.
+- **Notes (added Dec 2026, Jonathan's approval):** one free-form text that persists across days, not tied to any day or template. It shows below the journal in every day view and on its own Notes tab beside Month, Week and Day. It autosaves like the journal, keeps a local draft, and doesn't affect the journal mark. Formatting: plain text for now; list help or a formatted view is still being decided.
+  - **Two devices:** a save from one device appears on the other within seconds. If the other device has unsaved notes edits at that moment, or a delayed save reaches the server after the notes changed (for example, a phone back online), nothing is overwritten: the server's notes are kept and the unsaved edits move to the bottom, below a divider line naming the device and time, such as `——— Unsaved changes from iPhone Safari, 12/30/2026 21:14 ———`. The cursor moves with them, so typing continues there. If the unsaved edits were only deletions, the divider says they may have been lost instead. Dividers are plain text: they save, show on both devices, and stack if it happens again.
 
 ## Saving, sync and the editing lock
 

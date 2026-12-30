@@ -80,6 +80,12 @@ day_locks
   device_label    text          -- e.g. "iPhone Safari"
   heartbeat_at    timestamptz
 
+notes                           -- db/008; one row per user, created on the first save
+  user_id         uuid primary key → auth.users
+  body            text          -- the Notes text, up to 200,000 characters
+  updated_at      timestamptz   -- the version a save must start from (save_notes)
+  updated_device  text
+
 user_settings
   user_id           uuid primary key → auth.users
   last_backup_at    timestamptz   -- last JSON backup; shared by all her devices
@@ -114,7 +120,7 @@ user_settings
 - **Save as new template** copies the field, habit and option IDs. Values carry over between the two templates, but each template's labels, colours and order are its own, so editing the copy leaves days on the original alone.
 - **Why JSON columns** rather than a row per value: one record per day as required, one query per month, and Postgres can still query inside them for v2 analytics.
 - **Limits** (5 groups × 10 habits, 4 dropdowns × 25 options, raised in Phase 6 by db/005; 20 numbers (db/006), 3 short texts, 50 characters, 0–99) are checked in the browser and again in the save functions. They are not built into the table structure, so they are easy to raise later.
-- **Writes go through database functions** (`save_day`, `save_template`, `claim_lock`, `release_lock`, `keep_alive`) so that checks can't be skipped.
+- **Writes go through database functions** (`save_day`, `save_template`, `save_notes`, `claim_lock`, `release_lock`, `keep_alive`) so that checks can't be skipped.
 - The view preference (month or week) is stored per device in the browser. `user_settings` holds only what all her devices should agree on, which in v1 is the last backup date.
 
 ## 3. Reuse or start fresh
@@ -301,6 +307,9 @@ Earlier phases keep a clean, consistent baseline, with colours, spacing and corn
   - touch-sized controls;
   - the iOS keyboard not covering the journal;
   - Home Screen safe areas.
+- **Added during Phase 6** (approved by Jonathan): day titles (db/007) and Notes (db/008).
+  - **Notes sync** (`js/notes-sync.js`, `js/notes-merge.js`): each save sends the `updated_at` it started from, and `save_notes` refuses it if the notes changed since, returning the current text. Realtime brings other devices' saves. With no unsaved edits here, the new text replaces the old in place. With unsaved edits (a Realtime update, a refused save, or an old draft on start), the server's text is kept and the edited lines, from the first change to the last, are appended below a divider naming the device and time; the cursor follows. Deletion-only edits leave a "may have been lost" divider. The merged text then saves like any edit, so nothing is ever overwritten silently.
+  - Notes are in the JSON backup (`notes`) and at the top of the TXT export, not in the CSV.
 
 **Test:** she likes how it looks on both devices, and a week of real use on the iPhone.
 

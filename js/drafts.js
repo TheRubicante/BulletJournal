@@ -67,3 +67,22 @@ export function draftDates(userId) {
   }
   return dates;
 }
+
+// ---------------------------------------------------------------------------
+// Notes (one per user, shared by every day): { text, baseText, baseUpdatedAt, editedAt }, where
+// baseText and baseUpdatedAt are the server's notes the unsaved edits started from. Kept until
+// the server confirms; see js/notes-sync.js.
+
+const NOTES = 'bulletjournal.notes.';
+
+export function readNotesDraft(userId) {
+  return read(`${NOTES}${userId}`);
+}
+
+export function writeNotesDraft(userId, draft) {
+  return write(`${NOTES}${userId}`, draft);
+}
+
+export function clearNotesDraft(userId) {
+  remove(`${NOTES}${userId}`);
+}

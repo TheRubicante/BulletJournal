@@ -160,3 +160,23 @@ export async function loadLocks(from, to) {
 
 // The same 3 minutes as private.lock_ttl() in db/003_editing_lock.sql.
 export const LOCK_TTL_MS = 3 * 60 * 1000;
+
+// ---------------------------------------------------------------------------
+// Notes: one text per user, shared by every day (db/008_notes.sql).
+
+// { body, updated_at } or null when no notes were saved yet.
+export async function loadNotes() {
+  const { data, error } = await db.from('notes').select('body, updated_at').maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+// Saves the notes if they haven't changed since baseUpdatedAt (null: none saved yet).
+// Returns { status: 'saved', updated_at } or { status: 'conflict', body, updated_at }.
+export async function saveNotes({ body, baseUpdatedAt }) {
+  const { data, error } = await db.rpc('save_notes', {
+    p_body: body, p_base_updated_at: baseUpdatedAt, p_device_label: deviceLabel(),
+  });
+  if (error) throw error;
+  return data;
+}

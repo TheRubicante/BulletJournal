@@ -36,7 +36,7 @@ export function describeBackupStatus({ lastBackupAt, editedSince }, now = new Da
 }
 
 // e.g. 12/4/2026 23:52
-function formatShort(date) {
+export function formatShort(date) {
   const pad = (n) => String(n).padStart(2, '0');
   return `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }

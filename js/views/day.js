@@ -22,6 +22,8 @@ import { readDraft, writeDraft, clearDraft, readConflict, clearConflict, setDraf
 import { sameTime } from '../dates.js';
 import { isThisBrowser, lockHolderId } from '../device.js';
 import { renderFields } from './fields.js';
+import { keepAboveKeyboard } from '../keyboard.js';
+import { createNotesBox } from './notes-box.js';
 import { sortTemplates, unitsHiddenBySwitch, describeUnit } from '../template-rules.js';
 
 const AUTOSAVE_DELAY = 2000;
@@ -34,7 +36,7 @@ const TITLE_MAX = 60; // as in db/007_day_title.sql
 //   is opened; false when it reopens after losing the lock, or two tabs would take it back and
 //   forth forever.
 export function createDayEditor({
-  userId, date, templates, defaultTemplateId, takeOver = false, claimFromThisBrowser = true, onLockLost, onTakeOver,
+  userId, date, templates, defaultTemplateId, takeOver = false, claimFromThisBrowser = true, onLockLost, onTakeOver, notesSync,
 }) {
   let template = null;
   let values = {};
@@ -76,11 +78,15 @@ export function createDayEditor({
     oninput: () => { journal = journalBox.value; changed(); },
   });
 
+  // Notes: one shared text, not part of the day; it saves on its own (js/notes-sync.js).
+  const notesBox = notesSync ? createNotesBox(notesSync) : null;
+
   const element = el('section', { class: 'day' },
     el('div', { class: 'save-bar' }, statusText, saveNowButton),
     notices,
     fieldsWrap,
     el('label', { class: 'journal-label' }, el('span', { class: 'field-label' }, 'Journal'), journalBox),
+    notesBox?.element ?? null,
   );
 
   const { signal } = listeners;
@@ -91,29 +97,7 @@ export function createDayEditor({
   window.addEventListener('pagehide', () => save(), { signal });
   window.addEventListener('online', () => save(), { signal });
 
-  // iPhone: keep the journal above the on-screen keyboard. While the journal has focus and the
-  // visible area shrinks (the keyboard opened), cap its height to the visible area and bring its
-  // top into view; the textarea then scrolls itself to keep the cursor visible. Only the box's
-  // size changes, never its text.
-  const viewport = window.visualViewport;
-  let fittedToKeyboard = false;
-  function fitJournal() {
-    if (!viewport) return;
-    const keyboardOpen = document.activeElement === journalBox && viewport.height < window.innerHeight - 100;
-    if (keyboardOpen) {
-      journalBox.style.minHeight = '0';
-      journalBox.style.maxHeight = `${Math.max(160, Math.floor(viewport.height) - 24)}px`;
-      if (!fittedToKeyboard) journalBox.scrollIntoView({ block: 'start' });
-      fittedToKeyboard = true;
-    } else if (fittedToKeyboard) {
-      journalBox.style.minHeight = '';
-      journalBox.style.maxHeight = '';
-      fittedToKeyboard = false;
-    }
-  }
-  viewport?.addEventListener('resize', fitJournal, { signal });
-  journalBox.addEventListener('focus', () => setTimeout(fitJournal, 350), { signal });
-  journalBox.addEventListener('blur', fitJournal, { signal });
+  keepAboveKeyboard(journalBox, signal); // iPhone: the journal stays above the keyboard
 
   load();
 
@@ -140,6 +124,7 @@ export function createDayEditor({
   function destroy() {
     destroyed = true;
     listeners.abort();
+    notesBox?.destroy();
     clearTimeout(autosaveTimer);
     clearTimeout(retryTimer);
     clearInterval(heartbeatTimer);

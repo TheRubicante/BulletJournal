@@ -20,11 +20,14 @@ export class ExportError extends Error {
   }
 }
 
-// Every template (archived ones included) and every day, checked against count queries.
+// Every template (archived ones included) and every day, checked against count queries,
+// and the notes shared by every day (one row, or none if never written).
 export async function fetchEverything() {
   const templates = await fetchAll('templates', ['created_at', 'id']);
   const days = await fetchAll('days', ['date']);
-  return { templates, days };
+  const { data: notes, error } = await db.from('notes').select('*').maybeSingle();
+  if (error) throw error;
+  return { templates, days, notes };
 }
 
 async function fetchAll(table, orderBy) {
@@ -53,7 +56,7 @@ export function summary({ templates, days }) {
 // ---------------------------------------------------------------------------
 // Backup (JSON)
 
-export function buildBackup(user, { templates, days }) {
+export function buildBackup(user, { templates, days, notes }) {
   const backup = {
     format: 'bulletjournal-backup',
     format_version: 1,
@@ -62,6 +65,7 @@ export function buildBackup(user, { templates, days }) {
     user: { id: user.id, email: user.email },
     templates, // every column, as stored
     days,      // every column, as stored, in date order; hidden values included
+    notes: notes ?? null, // every column, as stored; null if never written
   };
   return new File([JSON.stringify(backup, null, 2)], fileName('backup', user, 'json'), { type: 'application/json' });
 }
@@ -152,7 +156,7 @@ function uniqueHeaders(headers) {
 // Readable text (TXT)
 
 export function buildText(user, data) {
-  const { templates, days } = data;
+  const { templates, days, notes } = data;
   const index = buildIndex(templates);
   const templatesById = new Map(templates.map((t) => [t.id, t]));
   const rule = '────────';
@@ -164,6 +168,7 @@ export function buildText(user, data) {
     '════════',
     '',
   ];
+  if (hasContent(notes?.body)) lines.push('Notes', '', notes.body, '════════', '');
 
   for (const day of days) {
     const template = templatesById.get(day.template_id);

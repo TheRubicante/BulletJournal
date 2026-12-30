@@ -15,20 +15,26 @@ import { loadBackupStatus, describeBackupStatus } from '../backup-status.js';
 import { isPhoneOrTablet } from '../device.js';
 import { createTemplatesPage } from './templates.js';
 import { currentTheme, setTheme } from '../theme.js';
+import { createNotesSync } from '../notes-sync.js';
+import { createNotesBox } from './notes-box.js';
 
 // The URL hash says what is showing, so a reload stays put and Back works:
 //   #2026-12-06        a day
 //   #week/2026-12-06   the week (Sunday to Saturday) starting on that Sunday
 //   #month/2026-12     a month
+//   #notes             the Notes tab (the notes shared by every day)
 //   #templates         the Templates page
-// With no hash, the view last picked on this device (Month, Week or Day) opens at today.
+// With no hash, the tab last picked on this device (Month, Week, Day or Notes) opens, at today.
 const TEMPLATES_ROUTE = 'templates';
 const VIEW_KEY = 'bulletjournal.view';
-const VIEWS = ['month', 'week', 'day'];
-const VIEW_NAMES = { month: 'Month', week: 'Week', day: 'Day' };
+const NOTES_ROUTE = 'notes';
+const VIEWS = ['month', 'week', 'day'];       // the views of dates
+const TABS = [...VIEWS, NOTES_ROUTE];
+const VIEW_NAMES = { month: 'Month', week: 'Week', day: 'Day', notes: 'Notes' };
 
 function parseRoute(hash) {
   if (hash === TEMPLATES_ROUTE) return { view: TEMPLATES_ROUTE };
+  if (hash === NOTES_ROUTE) return { view: NOTES_ROUTE };
   if (parseKey(hash)) return { view: 'day', date: hash };
   const week = /^week\/(\d{4}-\d{2}-\d{2})$/.exec(hash);
   if (week && parseKey(week[1])) return { view: 'week', date: startOfWeek(week[1]) };
@@ -42,6 +48,7 @@ function routeHash({ view, date }) {
     case 'week': return `week/${startOfWeek(date)}`;
     case 'month': return `month/${date.slice(0, 7)}`;
     case 'day': return date;
+    case NOTES_ROUTE: return NOTES_ROUTE;
     default: return TEMPLATES_ROUTE;
   }
 }
@@ -49,7 +56,7 @@ function routeHash({ view, date }) {
 function rememberedView() {
   try {
     const view = localStorage.getItem(VIEW_KEY);
-    return VIEWS.includes(view) ? view : 'day';
+    return TABS.includes(view) ? view : 'day';
   } catch {
     return 'day';
   }
@@ -79,6 +86,10 @@ export function renderHome(root, { signal }, user) {
   let editor = null;       // the day editor
   let calendar = null;     // the month or week view
   let templatesPage = null;
+  let notesPage = null;    // the Notes tab's box
+  // The notes shared by every day: one copy for this visit, shown below each day's journal
+  // and on the Notes tab.
+  const notesSync = createNotesSync(user.id, signal);
   let navigation = 0;      // guards against overlapping switches
 
   // Top bar and settings menu
@@ -110,7 +121,7 @@ export function renderHome(root, { signal }, user) {
 
   // View navigation: Month / Week / Day tabs, previous and next, Today.
 
-  const tabs = Object.fromEntries(VIEWS.map((view) => [view, el('button', {
+  const tabs = Object.fromEntries(TABS.map((view) => [view, el('button', {
     type: 'button', class: 'tab', 'aria-pressed': 'false',
     onclick: () => { rememberView(view); go(routeHash({ view, date: focusDate })); },
   }, VIEW_NAMES[view])]));
@@ -120,9 +131,10 @@ export function renderHome(root, { signal }, user) {
   const todayButton = el('button', {
     type: 'button', class: 'secondary', onclick: () => go(routeHash({ view: route.view, date: todayKey() })),
   }, 'Today');
+  const dayNav = el('div', { class: 'day-nav' }, previousButton, title, nextButton, todayButton);
   const nav = el('nav', { class: 'view-nav', 'aria-label': 'Journal' },
-    el('div', { class: 'view-tabs', role: 'group', 'aria-label': 'View' }, VIEWS.map((view) => tabs[view])),
-    el('div', { class: 'day-nav' }, previousButton, title, nextButton, todayButton),
+    el('div', { class: 'view-tabs', role: 'group', 'aria-label': 'View' }, TABS.map((view) => tabs[view])),
+    dayNav,
   );
   const dayArea = el('div', { class: 'day-area' }, el('p', { class: 'muted' }, 'Loading…'));
   const main = el('main', { class: 'home' }, pageStatus, nav, dayArea);
@@ -148,6 +160,8 @@ export function renderHome(root, { signal }, user) {
     editor?.flush();
     calendar?.destroy();
     templatesPage?.destroy();
+    notesPage?.destroy();
+    notesSync.save(); // best effort, as for the day; the local draft keeps anything unsaved
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
@@ -197,6 +211,7 @@ export function renderHome(root, { signal }, user) {
     window.addEventListener('hashchange', openFromHash, { signal });
     window.addEventListener('online', () => savePendingDrafts(user.id, currentDate), { signal });
     watchRealtime();
+    notesSync.load();
     await openFromHash();
     savePendingDrafts(user.id, currentDate);
   }
@@ -232,6 +247,8 @@ export function renderHome(root, { signal }, user) {
       templatesPage.destroy();
       templatesPage = null;
     }
+    notesPage?.destroy();
+    notesPage = null;
 
     const token = ++navigation;
     route = next;
@@ -241,7 +258,7 @@ export function renderHome(root, { signal }, user) {
       lastHash = canonical;
       // The tabs keep the same day in view where they can.
       if (next.view === 'day') focusDate = next.date;
-      else if (!routeContains(next, focusDate)) focusDate = routeContains(next, todayKey()) ? todayKey() : next.date;
+      else if (next.view !== NOTES_ROUTE && !routeContains(next, focusDate)) focusDate = routeContains(next, todayKey()) ? todayKey() : next.date;
     }
     updateNav();
 
@@ -259,6 +276,7 @@ export function renderHome(root, { signal }, user) {
 
     if (next.view === 'day') showEditor(next.date);
     else if (next.view === TEMPLATES_ROUTE) showTemplatesPage();
+    else if (next.view === NOTES_ROUTE) showNotesPage();
     else showCalendar();
   }
 
@@ -267,7 +285,9 @@ export function renderHome(root, { signal }, user) {
     nav.hidden = view === TEMPLATES_ROUTE;
     main.classList.toggle('wide', view === 'week' || view === 'month');
     if (view === TEMPLATES_ROUTE) return;
-    for (const v of VIEWS) tabs[v].setAttribute('aria-pressed', String(v === view));
+    for (const v of TABS) tabs[v].setAttribute('aria-pressed', String(v === view));
+    dayNav.hidden = view === NOTES_ROUTE; // the notes belong to no date
+    if (view === NOTES_ROUTE) return;
     title.textContent = view === 'day' ? formatLong(date) : view === 'week' ? formatWeekRange(date) : formatMonth(date);
     const unit = view === 'day' ? 'day' : view;
     previousButton.setAttribute('aria-label', `Previous ${unit}`);
@@ -281,6 +301,12 @@ export function renderHome(root, { signal }, user) {
       monthStart: route.date, weekStart: route.date, userId: user.id, templateInfo, onOpenDay: openDay,
     });
     setChildren(dayArea, calendar.element);
+  }
+
+  // The Notes tab: just the notes, with room to write.
+  function showNotesPage() {
+    notesPage = createNotesBox(notesSync, { large: true });
+    setChildren(dayArea, notesPage.element);
   }
 
   // The Templates page is its own workflow. The open day was saved and its lock released above,
@@ -336,7 +362,7 @@ export function renderHome(root, { signal }, user) {
   function showEditor(date, { takeOver = false, claimFromThisBrowser = true } = {}) {
     editor?.destroy();
     editor = createDayEditor({
-      userId: user.id, date, ...templateInfo, takeOver, claimFromThisBrowser,
+      userId: user.id, date, ...templateInfo, takeOver, claimFromThisBrowser, notesSync,
       // Another device took over: reopen read-only (it offers any unsaved changes).
       onLockLost: () => { if (currentDate === date) showEditor(date, { claimFromThisBrowser: false }); },
       onTakeOver: () => { if (currentDate === date) showEditor(date, { takeOver: true }); },
@@ -351,12 +377,15 @@ export function renderHome(root, { signal }, user) {
   }
 
   // Realtime: hear at once when another device takes over the open day or opens a day shown
-  // in the week view, and when a template is changed on the other device.
+  // in the week view, and when a template or the notes are changed on the other device.
   function watchRealtime() {
     const channel = db.channel(`journal-${user.id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'day_locks' }, (payload) => {
         editor?.lockChanged(payload.new);
         calendar?.locksChanged(payload);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, (payload) => {
+        notesSync.remoteChanged(payload.new);
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'templates' }, (payload) => {
         if (payload.eventType === 'DELETE') {
